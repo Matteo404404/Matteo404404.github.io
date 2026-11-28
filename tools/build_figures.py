@@ -281,31 +281,62 @@ def body():
 
 
 def scrape():
-    """Sector tags on the lobby register the toolkit collects; area follows the count."""
-    stats = json.loads((SRC / "eu-parl-observatory/site/data/stats.json").read_text())
-    tags = stats["tag_counts"]
-    items = sorted(tags.items(), key=lambda kv: -kv[1])
-    total = sum(v for _, v in items)
-    r = np.array([np.sqrt(v / total) for _, v in items])
-    pos = rng.normal(0, 0.3, (len(r), 2))
-    for _ in range(4000):  # pull to the centre, push overlapping discs apart
-        pos *= 0.995
-        for i in range(len(r)):
-            d = pos[i] - pos
-            dist = np.hypot(*d.T) + 1e-9
-            over = (r[i] + r) * 1.06 - dist
-            over[i] = 0
-            push = (d.T / dist * np.clip(over, 0, None)).T.sum(0)
-            pos[i] += push * 0.5
+    """What the scraper keeps for the observatory: per source, the raw files (left, a box whose volume follows
+    the bytes) flowing into parsed records (right, a ball whose volume follows the count)."""
+    data = SRC / "eu-parl-observatory/data"  # tscrape writes here (--out data); local only, so counts are read
+    man = json.loads((data / "parsed/manifest.json").read_text())["sources"]
+
+    def size(*names):
+        files = [f for n in names for p in [data / "raw" / n] for f in ([p] if p.is_file() else p.rglob("*")) if f.is_file()]
+        return sum(f.stat().st_size for f in files)
+    appf = sorted((data / "raw").glob("appf_parties_*.xlsx"))
+    lanes = [  # label, raw bytes, parsed records
+        ("Lobby register", size("lobby_organisations.xml", "lobby_accredited.xml"),
+         man["lobby"]["organizations"] + man["lobby"]["accredited"]),
+        ("Commission meetings", size("ec_meetings_2429.xml"), man["ec_meetings_2429"]["meetings"]),
+        ("Conflict declarations", sum(f.stat().st_size for f in (data / "raw/declarations").glob("*.pdf")),
+         man["meps_declarations"]["declaration_count"]),
+        ("Votes", size("howtheyvote"), man["howtheyvote"]["vote_count"]),
+        ("MEP roster", 0, man["ep_roster"]["count"]),
+        ("Financial declarations", size("declarations/financial", "ep_profiles"), man["declarations_structured"]["meps"]),
+        ("Parltrack", size("parltrack/ep_meps.json"), man["parltrack_meps"]["mep_count"]),
+        ("Where's My MEP", 0, man["wmm"]["fetched"]),
+        ("OpenSanctions", size("opensanctions_eu_meps.ftm.json"), man["opensanctions"]["linked_mep_count"]),
+        ("APPF funding", sum(f.stat().st_size for f in appf), len(appf)),
+    ]
+    lanes.sort(key=lambda l: -l[2])
+    big_b, big_r = max(l[1] for l in lanes), max(l[2] for l in lanes)
+    parts, y = [], 0.0
+    for i, (_, b, r) in enumerate(lanes):
+        side = 0.42 * (b / big_b) ** (1 / 3)   # raw box edge
+        rad = 0.24 * (r / big_r) ** (1 / 3)    # parsed ball radius
+        h = max(side, 2 * rad, 0.06)
+        y -= h / 2
+        col = 3 + i
+        if b:  # a lattice, like stacked files
+            k = max(2, round(side / 0.04))
+            g = (np.stack(np.meshgrid(*[np.arange(k)] * 3), -1).reshape(-1, 3) / (k - 1) - 0.5) * side
+            parts.append((g[:, 0] - 1.5, g[:, 1] + y, g[:, 2], col, 12))
+        n = max(14, round(4200 * rad ** 2))
+        u = rng.normal(size=(n, 3))
+        ball = u / np.linalg.norm(u, axis=1)[:, None] * rad * rng.random(n)[:, None] ** 0.25
+        parts.append((ball[:, 0] + 1.5, ball[:, 1] + y, ball[:, 2], col, 15))
+        # the stream: a tube whose width eases from the raw box to the parsed ball
+        n = 150 + round(700 * (side + rad))
+        t = rng.random(n)
+        e = t * t * (3 - 2 * t)
+        w = (side * 0.3 if b else 0.004) * (1 - e) + rad * 0.45 * e
+        a = rng.random(n) * 2 * np.pi
+        x0 = -1.5 + (side / 2 if b else 0) + 0.04
+        parts.append((x0 + t * (1.5 - rad - 0.04 - x0), y + w * np.sin(a), w * np.cos(a), col, 9))
+        y -= h / 2 + 0.035
+    x, y, z, c, s = cat(parts)
+    raw = np.ptp(x)
+    x, y = fit(x, y, 0.8)  # it only sways, so the width can use the whole frame
+    y = y + 0.12  # room for the long legend below
+    z = (z - z.mean()) * np.ptp(x) / raw
     pal = [GREEN, BLUE, ORANGE, PURPLE, RED, PINK, BROWN, "#3bb5c4", "#c9a227", "#7d8597"]
-    parts = []
-    for i, (_, v) in enumerate(items):
-        n = max(8, round(N * v / total))
-        px, py = disc(n, pos[i, 0], pos[i, 1], r[i])
-        parts.append((px, py, 3 + i, 15))
-    x, y, c, s = cat(parts)
-    x, y = fit(x, y)
-    return (x, y, c, s), pal, [[p, stats["tag_labels"].get(k, k)] for p, (k, _) in zip(pal, items)]
+    return (x, y, z, c, s), pal, [[p, l[0]] for p, l in zip(pal, lanes)], {"turn": "sway", "pitch": 0.2}
 
 
 def optiver():

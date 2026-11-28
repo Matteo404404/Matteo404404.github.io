@@ -63,7 +63,7 @@
       "stat": "18,144 register organisations",
       "figure": {
         "id": "scrape",
-        "caption": "Sector tags on the lobby register it collects. Area follows the count; agriculture is the largest with 5,322."
+        "caption": "Its sources for the observatory: raw files kept (left, volume by bytes) parsed into records (right, volume by count)."
       }
     },
     {

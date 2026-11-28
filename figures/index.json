@@ -112,45 +112,48 @@
    "legend": [
     [
      "#2fa866",
-     "Agriculture"
+     "Lobby register"
     ],
     [
      "#3d7fe6",
-     "Defence"
+     "Commission meetings"
     ],
     [
      "#f0892a",
-     "Finance"
+     "Conflict declarations"
     ],
     [
      "#8f6fd8",
-     "Big tech"
+     "Votes"
     ],
     [
      "#e5484d",
-     "Pharma"
+     "MEP roster"
     ],
     [
      "#e06bb0",
-     "Fossil fuels"
+     "Financial declarations"
     ],
     [
      "#a9745c",
-     "Russia / energy"
+     "Parltrack"
     ],
     [
      "#3bb5c4",
-     "Tobacco"
+     "Where's My MEP"
     ],
     [
      "#c9a227",
-     "Israel / Palestine"
+     "OpenSanctions"
     ],
     [
      "#7d8597",
-     "Gambling"
+     "APPF funding"
     ]
-   ]
+   ],
+   "z": true,
+   "turn": "sway",
+   "pitch": 0.2
   },
   "optiver": {
    "palette": [
