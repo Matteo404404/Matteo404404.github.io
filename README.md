@@ -27,7 +27,7 @@ python3 tools/build_figures.py
 python3 tools/build_figures.py reddit eu
 ```
 
-`build_figures.py` reads the data from the project repositories cloned next to this one (and the course projects from the `university` folder beside them, read only), and needs numpy, scipy, pandas and Pillow (plus stable-baselines3 for the heating figure). The built files are committed, so the site itself needs none of that.
+`build_figures.py` reads the data from the project repositories cloned next to this one (and the course projects from the `university` folder beside them, read only; the scraper figure counts the raw and parsed files in the observatory's local `data/` folder, which is not in git), and needs numpy, scipy, pandas and Pillow (plus stable-baselines3 for the heating figure). The built files are committed, so the site itself needs none of that.
 
 A push to `main` publishes the site through GitHub Pages.
 
