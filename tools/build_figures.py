@@ -98,7 +98,7 @@ def reddit():
     keep = (x > 500) & (x < 1420)  # the few far-out singletons would shrink everything
     x, y, c = x[keep], y[keep], c[keep]
     x, y = fit(x, y)
-    return (x, y, c, rng.uniform(14, 30, len(x))), list(tab.values()), []
+    return (x, y, c, rng.uniform(18, 38, len(x))), list(tab.values()), []
 
 
 def eu():
@@ -230,16 +230,17 @@ def optiver():
             b = im[cy - 8:cy + 8, cx - 8:cx + 8, 2].mean()
             w[i, j] = 1 - (g + b * 0.25) / (255 * 1.25)  # YlOrRd runs light to dark
     w = (w - w.min()) / (w.max() - w.min())
-    share = w ** 1.2 + 0.03
-    counts = np.maximum(3, np.round(share / share.sum() * N)).astype(int)
     parts = []
     for i in range(k):
         for j in range(k):
-            px, py = disc(counts[i, j], j, -i, 0.12 + 0.36 * np.sqrt(w[i, j]))
+            r = 0.1 + 0.36 * np.sqrt(w[i, j])  # one bubble per pair of stocks
+            px, py = disc(N // (k * k), j, -i, r)
             colour = 3 if w[i, j] > 0.62 else 4 if w[i, j] > 0.3 else MUTED
-            parts.append((px, py, colour, 14))
+            parts.append((px, py, colour, one_dot(N // (k * k), r)))
     x, y, c, s = cat(parts)
+    raw = np.ptp(y)
     x, y = fit(x, y)
+    s = s * np.ptp(y) / raw
     return (x, y, c, s), [RED, ORANGE], [[RED, "Strong link"], [ORANGE, "Medium"], ["muted", "Weak"]]
 
 
