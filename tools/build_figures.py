@@ -161,8 +161,8 @@ def eu():
         parts.append(([x], [y], [z], colour[mid], [4000 * r]))
     x, y, z, c, s = cat(parts)
     raw = np.ptp(x)
-    x, y, z = fit3(x, y, z, 0.8)
-    y = y + 0.12  # looked at from above, the front rows come down towards the caption
+    x, y, z = fit3(x, y, z, 0.74)
+    y = y + 0.3  # looked at from above, the front rows come down towards the caption
     s = np.where(s > 30, s * np.ptp(x) / raw, s)  # seat dots keep their size relative to the hemicycle
     pal = [stats["group_colors"].get(g, "#94a3b8") for g in order]
     names = ["EPP" if g == "PPE" else g for g in order]
@@ -274,8 +274,8 @@ def body():
     level = {m: next(i for i, (top, _) in enumerate(bins) if share.get(m, 0) / total < top) for m in set(g)}
     c = np.array([MUTED if m == "other" else 3 + level[m] for m in g])
     s = np.where(c == MUTED, 13, 19)
-    x, y, z = fit3(p[:, 0], p[:, 1], p[:, 2], 0.8)
-    y = y + 0.12  # tall: leave room for the caption below
+    x, y, z = fit3(p[:, 0], p[:, 1], p[:, 2], 0.72)
+    y = y + 0.2  # tall: leave room for the caption below
     pal = ["#3bb5c4", "#c9a227", ORANGE, RED]
     return (x, y, z, c, s), pal, [[col, label] for col, (_, label) in zip(pal, bins)] + [["muted", "Other muscles"]]
 
@@ -333,7 +333,7 @@ def scrape():
     x, y, z, c, s = cat(parts)
     raw = np.ptp(x)
     x, y = fit(x, y, 0.8)  # it only sways, so the width can use the whole frame
-    y = y + 0.12  # room for the long legend below
+    y = y + 0.24  # room for the long legend below
     z = (z - z.mean()) * np.ptp(x) / raw
     pal = [GREEN, BLUE, ORANGE, PURPLE, RED, PINK, BROWN, "#3bb5c4", "#c9a227", "#7d8597"]
     return (x, y, z, c, s), pal, [[p, l[0]] for p, l in zip(pal, lanes)], {"turn": "sway", "pitch": 0.2}

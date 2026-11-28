@@ -74,7 +74,7 @@
       "summary": "PyQt6 training log with a fitness-fatigue forecast per exercise.",
       "figure": {
         "id": "body",
-        "caption": "The app's 3D muscle map, each group shaded by its share of sets across the exercise library. Model: Z-Anatomy, CC BY-SA 4.0."
+        "caption": "Muscle groups by share of sets in the exercise library. Model: Z-Anatomy, CC BY-SA 4.0."
       },
       "pinned": true,
       "linkedin": true
