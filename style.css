@@ -62,7 +62,7 @@ h1{font-size:clamp(5.25rem,15.5vw,17rem);font-weight:700;font-stretch:86%;line-h
 .js .ready .line>span{transform:none}
 .js .rise{opacity:0;transform:translateY(14px);transition:opacity .7s ease .35s,transform .9s var(--ease-out) .35s}
 .js .ready .rise{opacity:1;transform:none}
-.role{font-size:clamp(1.2rem,1.75vw,1.6rem);font-weight:500;line-height:1.25;max-width:22em;margin-top:clamp(20px,3.4vh,36px);text-wrap:balance}
+.role{font-size:clamp(1.2rem,1.75vw,1.6rem);font-weight:500;line-height:1.32;max-width:22em;margin-top:clamp(20px,3.4vh,36px);text-wrap:balance}
 .intro{color:var(--muted);max-width:26em;margin-top:10px;font-size:1.1rem}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;margin-top:clamp(22px,3.6vh,34px)}
 .btn{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;transition:transform .16s var(--ease-out)}
