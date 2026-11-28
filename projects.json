@@ -144,6 +144,7 @@
     {
       "id": "cropland-south-sudan",
       "title": "Cropland mapping in South Sudan",
+      "repo": "https://github.com/Matteo404404/cropland-flood-trigger",
       "context": "Capstone with Zero Hunger Lab",
       "period": "Sep to Oct 2026",
       "summary": "We estimated cropland area in Aweil and Bor South from 450 hand-labelled sample points and compared it with public land-cover maps: about 3.8% of Aweil is cropland, more than any of the public maps show.",
@@ -155,6 +156,7 @@
     {
       "id": "crime-forecasting",
       "title": "Crime forecasting for fair police allocation",
+      "repo": "https://github.com/Matteo404404/CBL020_group29",
       "context": "Challenge-based learning",
       "period": "Apr to Jun 2026",
       "summary": "We forecast harm-weighted crime per neighbourhood in England and Wales with XGBoost on police.uk data, summed it to 41 police forces, and computed an alpha-fair allocation of officers, shown on a dashboard map.",
@@ -166,6 +168,7 @@
     {
       "id": "chest-xray",
       "title": "Chest X-ray classification",
+      "repo": "https://github.com/Matteo404404/JBG040-Group13",
       "context": "Advanced Data Challenge",
       "period": "Feb to Apr 2026",
       "summary": "A custom CNN for chest X-ray diagnosis, with contrast preprocessing, class-weighted loss, per-disease decision thresholds and temperature scaling, studying the trade-off between accuracy and clinical safety.",

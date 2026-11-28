@@ -39,7 +39,8 @@
         const num = '<b>' + String(no).padStart(2, '0') + '</b>';
         if (kind === 'course') {
           return '<article class="panel" id="' + esc(p.id) + '"><p class="meta">' + num + '<span>' + esc(p.context) + '</span><span>' + esc(p.period) + '</span><span>Group project</span></p>' +
-            '<h3 class="t">' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p></article>';
+            '<h3 class="t">' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p>' +
+            (p.repo ? '<p class="links"><a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a></p>' : '') + '</article>';
         }
         const links = '<a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a>' +
           (p.live ? '<a class="arrow" href="' + esc(p.live) + '">Live site <span aria-hidden="true">↗</span></a>' : '');
@@ -269,7 +270,7 @@
     swapTimer = setTimeout(() => {
       $('#fig-no').textContent = 'Fig. ' + String(items.indexOf(p) + 1).padStart(2, '0');
       const name = $('#fig-name');
-      name.textContent = p.repo ? p.id : p.context;
+      name.textContent = p.kind ? p.id : p.context;
       name.href = '#' + p.id;
       $('#fig-cap').textContent = p.figure.caption;
       const roles = { ink: 0, muted: 1, accent: 2 };

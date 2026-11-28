@@ -6,7 +6,7 @@ A static page with no build step. Each project is shown next to a figure made of
 
 ## How it is put together
 
-- `projects.json` is the one source of facts: who I am, the projects, their results and the TU/e course projects (`coursework`, each with its own figure but no repository link, since those repositories are shared). The page reads it when it loads.
+- `projects.json` is the one source of facts: who I am, the projects, their results and the TU/e course projects (`coursework`, each with its own figure and a link to the group's public repository). The page reads it when it loads.
 - `figures/` holds one small binary file per figure and `index.json` with their colours and legends. They are built by `tools/build_figures.py`. A figure can be 3D: its file carries a depth value per point, and the page turns it slowly around the vertical axis (not with reduced motion) and a little further with the pointer. Flat and 3D figures morph into each other.
 - `main.js` renders the page and draws the points with WebGL. With a mouse, the points and the letters of the large titles react to the cursor. `style.css` has a light and a dark theme.
 - `tools/sync.py` builds my GitHub profile README from the same `projects.json` and prints the text for the LinkedIn project entries, so the three places say the same thing.
