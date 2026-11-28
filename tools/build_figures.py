@@ -25,6 +25,7 @@ import numpy as np
 N = 6000
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT.parent  # the folder that holds the project repositories
+UNI = SRC.parent / "university"  # course projects; read only, their repositories are shared
 OUT = ROOT / "figures"
 INK, MUTED, ACCENT = 0, 1, 2
 rng = np.random.default_rng(404)
@@ -319,7 +320,103 @@ def marketmaker():
     return (x, y, c, s), [BLUE, ORANGE, GREEN], [[BLUE, "Avellaneda-Stoikov"], [ORANGE, "DQN"], [GREEN, "DQN with volatility"]]
 
 
-FIGURES = {f.__name__: f for f in (reddit, eu, diamond, marea, pertrophy, scrape, optiver, econ, hvac, marketmaker)}
+def cropland():
+    """Aweil, South Sudan: cells flooded in 2022, the Lol river and the hand-labelled sample points."""
+    import pandas as pd
+    base = UNI / "Y3/Q1/Capstone/group_repo/cropland"
+    pts = pd.read_csv(base / "results/map_values.csv", usecols=["id", "area", "lon", "lat"]).merge(
+        pd.read_csv(base / "labels_final.csv", usecols=["id", "final"]), on="id")
+    pts = pts[pts["area"] == "aweil"]
+    flood = pd.read_csv(base / "results/flood_cells_aweil_2022.csv", usecols=["lat", "lon", "days"])
+    flood = flood.sample(3600, random_state=404, weights=np.sqrt(flood["days"]))
+    river = json.loads((base / "lol_river_osm.geojson").read_text())
+    lon0, lon1, lat0, lat1 = pts["lon"].min(), pts["lon"].max(), pts["lat"].min(), pts["lat"].max()
+    parts = [(flood["lon"].to_numpy(), flood["lat"].to_numpy(), 3, 6 + 2.2 * np.sqrt(flood["days"].to_numpy()))]
+    for feat in river["features"]:
+        geom = feat["geometry"]
+        lines = [geom["coordinates"]] if geom["type"] == "LineString" else geom["coordinates"]
+        for line in lines:
+            xy = np.array(line, float)
+            xy = xy[(xy[:, 0] >= lon0) & (xy[:, 0] <= lon1) & (xy[:, 1] >= lat0) & (xy[:, 1] <= lat1)]
+            if len(xy) > 1:
+                n = max(2, int(np.hypot(*np.diff(xy, axis=0).T).sum() * 260))
+                px, py = along(xy[:, 0], xy[:, 1], n)
+                parts.append((px, py, INK, 9))
+    r = 0.011
+    for _, p in pts.iterrows():
+        crop = str(p["final"]).startswith("crop")
+        colour = ACCENT if crop else MUTED if p["final"] == "disagreed" else INK
+        px, py = disc(5, p["lon"], p["lat"], r)
+        parts.append((px, py, colour, one_dot(5, r * (1.0 if crop else 0.62))))
+    x, y, c, s = cat(parts)
+    n_bg = len(x) - 5 * len(pts)
+    raw = np.ptp(x)
+    x, y = fit(x, y)
+    s[n_bg:] *= np.ptp(x) / raw
+    return (x, y, c, s), [BLUE], [[BLUE, "Flooded in 2022"], ["ink", "Lol river and non-crop points"], ["accent", "Labelled cropland"], ["muted", "Labellers disagreed"]]
+
+
+def crime():
+    """Police forces of England and Wales by recorded crimes per officer (height); area follows officers."""
+    import pandas as pd
+    base = UNI / "Y2/Q4/cbl/CBL020_group29/outputs"
+    wf = pd.read_csv(base / "workforce_demand_capacity.csv")
+    kind = pd.read_csv(base / "07_clustering/force_clusters.csv", usecols=["force_clean", "urban_rural"])
+    wf = wf.merge(kind, left_on="crime_force", right_on="force_clean", how="left")
+    order = ["Urban", "Mixed", "Rural"]
+    wf = wf.sort_values("officers_fte", ascending=False).reset_index(drop=True)
+    ly = wf["crimes_per_officer"].to_numpy(float)
+    ly = (ly - ly.min()) / np.ptp(ly) * 1.7
+    rad = 0.03 + 0.15 * np.sqrt(wf["officers_fte"].to_numpy(float) / wf["officers_fte"].max())
+    lx = np.zeros(len(wf))
+    for i in range(len(wf)):  # beeswarm: the height is the value, slide sideways until the bubble is free
+        for step in range(400):
+            off = ((step + 1) // 2) * 0.02 * (1 if step % 2 else -1)
+            if all((off - lx[j]) ** 2 + (ly[i] - ly[j]) ** 2 > (rad[i] + rad[j] + 0.012) ** 2 for j in range(i)):
+                lx[i] = off
+                break
+    each, parts = N // len(wf), []
+    for i, row in wf.iterrows():
+        r = rad[i]
+        colour = 3 + order.index(row["urban_rural"]) if row["urban_rural"] in order else MUTED
+        px, py = disc(each, lx[i], ly[i], r)
+        parts.append((px, py, colour, 3.6 * 1500 * r / np.sqrt(each)))  # dots just touch inside the disc
+    x, y, c, s = cat(parts)
+    raw = np.ptp(x)
+    x, y = fit(x, y)
+    s = s * np.ptp(x) / raw
+    pal = [PURPLE, ORANGE, GREEN]
+    return (x, y, c, s), pal, [[p, o] for p, o in zip(pal, order)]
+
+
+def xray():
+    """Where 100 X-rays of each true class end up, from the group's final confusion matrix."""
+    # more_artifacts/confusion_matrix_final_03_12_15_32.png in the group repository (row-normalised, percent)
+    classes = ["Atelectasis", "Effusion", "Infiltration", "No Finding", "Nodule", "Pneumothorax"]
+    matrix = [[47.9, 9.0, 5.0, 30.2, 1.3, 6.5], [13.4, 57.6, 8.7, 11.1, 0.7, 8.5], [13.4, 8.3, 23.6, 49.2, 1.6, 3.9],
+              [11.9, 5.7, 7.7, 67.3, 1.9, 5.5], [10.9, 3.7, 10.7, 55.6, 11.2, 7.9], [9.0, 10.6, 9.5, 20.1, 0.9, 49.9]]
+    healthy, parts = classes.index("No Finding"), []
+    for k, row in enumerate(matrix):
+        correct = round(row[k])
+        if k == healthy:
+            groups = [(ACCENT, correct), (4, 100 - correct)]              # the rest are false alarms
+        else:
+            missed = round(row[healthy])
+            groups = [(ACCENT, correct), (3, missed), (MUTED, 100 - correct - missed)]
+        colours = [col for col, n in groups for _ in range(n)]
+        bx, by = (k % 3) * 12.5, -(k // 3) * 12.5
+        for j, col in enumerate(colours):
+            px, py = disc(10, bx + j % 10, by - j // 10, 0.4)
+            parts.append((px, py, col, one_dot(10, 0.4)))
+    x, y, c, s = cat(parts)
+    raw = np.ptp(x)
+    x, y = fit(x, y)
+    s = s * np.ptp(x) / raw
+    return (x, y, c, s), [RED, ORANGE], [["accent", "Correct"], [RED, "Disease called no finding"], ["muted", "Other disease"], [ORANGE, "False alarm"]]
+
+
+FIGURES = {f.__name__: f for f in (reddit, eu, diamond, marea, pertrophy, scrape, optiver, econ, hvac, marketmaker,
+                                   cropland, crime, xray)}
 
 
 def save(name, data, palette, legend):

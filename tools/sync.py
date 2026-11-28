@@ -43,6 +43,7 @@ def readme():
         tools.append(line)
     rows = [f"| [{p['id'].replace('-', chr(0x2011))}]({p['repo']}) | {p['question']} | {p['result']} |"
             for p in projects if p["kind"] == "research"]  # non-breaking hyphens keep names on one line
+    courses = [f"- **{c['title']}** ({c['context']}, {c['period']}). {c['summary']}" for c in DATA["coursework"]]
     return f"""<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/network-dark.png">
   <img align="right" width="360" src="assets/network-light.png" alt="Network of political Reddit users: the 800 best-connected accounts, coloured by detected community">
@@ -67,6 +68,12 @@ Below are {intro} The same projects, with a figure drawn from each one's data, a
 | Project | Question | What came out |
 |---|---|---|
 {chr(10).join(rows)}
+
+## At TU/e
+
+Group projects from my degree.
+
+{chr(10).join(courses)}
 """
 
 
@@ -115,6 +122,15 @@ def check():
                 problems.append(f"{pid}: repository is archived")
             if not info["description"]:
                 problems.append(f"{pid}: repository has no description on GitHub")
+    for c in DATA["coursework"]:
+        cid = c.get("id", "?")
+        problems += [f"{cid}: missing {k}" for k in ("id", "title", "context", "period", "summary", "figure") if not c.get(k)]
+        fig = (c.get("figure") or {}).get("id")
+        if fig and (fig not in figures or not (ROOT / f"figures/{fig}.bin").exists()):
+            problems.append(f"{cid}: figure '{fig}' is not built (tools/build_figures.py {fig})")
+        if cid in seen:
+            problems.append(f"{cid}: listed twice")
+        seen.add(cid)
     pins = json.loads(gh("api", "graphql", "-f",
                          "query={user(login:\"%s\"){pinnedItems(first:6){nodes{... on Repository{name}}}}}" % OWNER))
     pinned = {n["name"] for n in pins["data"]["user"]["pinnedItems"]["nodes"]}

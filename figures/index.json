@@ -244,6 +244,74 @@
      "DQN with volatility"
     ]
    ]
+  },
+  "cropland": {
+   "palette": [
+    "#3d7fe6"
+   ],
+   "legend": [
+    [
+     "#3d7fe6",
+     "Flooded in 2022"
+    ],
+    [
+     "ink",
+     "Lol river and non-crop points"
+    ],
+    [
+     "accent",
+     "Labelled cropland"
+    ],
+    [
+     "muted",
+     "Labellers disagreed"
+    ]
+   ]
+  },
+  "crime": {
+   "palette": [
+    "#8f6fd8",
+    "#f0892a",
+    "#2fa866"
+   ],
+   "legend": [
+    [
+     "#8f6fd8",
+     "Urban"
+    ],
+    [
+     "#f0892a",
+     "Mixed"
+    ],
+    [
+     "#2fa866",
+     "Rural"
+    ]
+   ]
+  },
+  "xray": {
+   "palette": [
+    "#e5484d",
+    "#f0892a"
+   ],
+   "legend": [
+    [
+     "accent",
+     "Correct"
+    ],
+    [
+     "#e5484d",
+     "Disease called no finding"
+    ],
+    [
+     "muted",
+     "Other disease"
+    ],
+    [
+     "#f0892a",
+     "False alarm"
+    ]
+   ]
   }
  }
 }

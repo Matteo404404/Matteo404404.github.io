@@ -142,22 +142,37 @@
   ],
   "coursework": [
     {
+      "id": "cropland-south-sudan",
       "title": "Cropland mapping in South Sudan",
       "context": "Capstone with Zero Hunger Lab",
       "period": "Sep to Oct 2026",
-      "summary": "We estimated cropland area in Aweil and Bor South from 450 hand-labelled sample points and compared it with public land-cover maps: about 3.8% of Aweil is cropland, more than any of the public maps show."
+      "summary": "We estimated cropland area in Aweil and Bor South from 450 hand-labelled sample points and compared it with public land-cover maps: about 3.8% of Aweil is cropland, more than any of the public maps show.",
+      "figure": {
+        "id": "cropland",
+        "caption": "Aweil, South Sudan: the cells flooded in 2022, the Lol river, and the 330 hand-labelled sample points of this area."
+      }
     },
     {
+      "id": "crime-forecasting",
       "title": "Crime forecasting for fair police allocation",
       "context": "Challenge-based learning",
       "period": "Apr to Jun 2026",
-      "summary": "We forecast harm-weighted crime per neighbourhood in England and Wales with XGBoost on police.uk data, summed it to 41 police forces, and computed an alpha-fair allocation of officers, shown on a dashboard map."
+      "summary": "We forecast harm-weighted crime per neighbourhood in England and Wales with XGBoost on police.uk data, summed it to 41 police forces, and computed an alpha-fair allocation of officers, shown on a dashboard map.",
+      "figure": {
+        "id": "crime",
+        "caption": "Police forces of England and Wales. Higher means more recorded crimes per officer; bubble area follows the number of officers."
+      }
     },
     {
+      "id": "chest-xray",
       "title": "Chest X-ray classification",
       "context": "Advanced Data Challenge",
       "period": "Feb to Apr 2026",
-      "summary": "A custom CNN for chest X-ray diagnosis, with contrast preprocessing, class-weighted loss, per-disease decision thresholds and temperature scaling, studying the trade-off between accuracy and clinical safety."
+      "summary": "A custom CNN for chest X-ray diagnosis, with contrast preprocessing, class-weighted loss, per-disease decision thresholds and temperature scaling, studying the trade-off between accuracy and clinical safety.",
+      "figure": {
+        "id": "xray",
+        "caption": "Where 100 X-rays of each true class end up with the final model. Top: atelectasis, effusion, infiltration. Bottom: no finding, nodule, pneumothorax."
+      }
     }
   ]
 }

@@ -3,6 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const root = document.documentElement;
 
   // ---------------------------------------------------------------- loading
@@ -20,6 +21,7 @@
   }
   const N = index.n;
   const projects = data.projects;
+  const items = [...projects, ...data.coursework];  // everything that has a figure, in page order
 
   // ---------------------------------------------------------------- content
   $('#role').textContent = data.person.role;
@@ -27,25 +29,27 @@
   $('#about-text').textContent = data.person.about;
   $('#updated').textContent = 'Updated ' + data.updated;
 
-  const groups = [['tool', 'Tools I use'], ['research', 'Research projects']];
+  const groups = [['tool', 'Tools I use'], ['research', 'Research projects'], ['course', 'At TU/e']];
   let no = 0;
   $('#work').innerHTML = groups.map(([kind, title]) => {
-    const list = projects.filter((p) => p.kind === kind);
+    const list = kind === 'course' ? data.coursework : projects.filter((p) => p.kind === kind);
     return '<h2 class="group-title">' + title + ' <small>' + String(list.length).padStart(2, '0') + '</small></h2>' +
       list.map((p) => {
         no++;
+        const num = '<b>' + String(no).padStart(2, '0') + '</b>';
+        if (kind === 'course') {
+          return '<article class="panel" id="' + esc(p.id) + '"><p class="meta">' + num + '<span>' + esc(p.context) + '</span><span>' + esc(p.period) + '</span><span>Group project</span></p>' +
+            '<h3 class="t">' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p></article>';
+        }
         const links = '<a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a>' +
           (p.live ? '<a class="arrow" href="' + esc(p.live) + '">Live site <span aria-hidden="true">↗</span></a>' : '');
-        const head = '<p class="meta"><b>' + String(no).padStart(2, '0') + '</b><span>' + esc(p.id) + '</span></p>';
+        const head = '<p class="meta">' + num + '<span>' + esc(p.id) + '</span></p>';
         const body = kind === 'tool'
           ? '<h3>' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p>'
           : '<h3 class="q">' + esc(p.question) + '</h3><dl class="result"><dt>What came out</dt><dd><span>' + esc(p.result) + '</span></dd></dl>';
-        return '<article class="panel" id="' + esc(p.id) + '" data-fig="' + esc(p.figure.id) + '">' + head + body + '<p class="links">' + links + '</p></article>';
+        return '<article class="panel" id="' + esc(p.id) + '">' + head + body + '<p class="links">' + links + '</p></article>';
       }).join('');
   }).join('');
-
-  $('#courses').innerHTML = data.coursework.map((c) =>
-    '<li><h3>' + esc(c.title) + '</h3><p class="meta"><span>' + esc(c.context) + '</span><span>' + esc(c.period) + '</span></p><p>' + esc(c.summary) + '</p></li>').join('');
 
   const stats = projects.filter((p) => p.stat).map((p) => '<span>' + esc(p.stat) + '</span>').join('');
   $('#marquee').innerHTML = stats + stats + stats + stats;
@@ -142,13 +146,16 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, buf[name]);
         gl.bufferData(gl.ARRAY_BUFFER, arr[name], gl.DYNAMIC_DRAW);
       };
+      const loc = {};
       for (const name in arr) {
         buf[name] = gl.createBuffer();
         upload(name);
-        const loc = gl.getAttribLocation(prog, name);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, size[name], gl.FLOAT, false, 0, 0);
+        loc[name] = gl.getAttribLocation(prog, name);
+        gl.enableVertexAttribArray(loc[name]);
       }
+      const use = (set) => {  // point the attributes at one set of buffers
+        for (const name in size) { gl.bindBuffer(gl.ARRAY_BUFFER, set[name]); gl.vertexAttribPointer(loc[name], size[name], gl.FLOAT, false, 0, 0); }
+      };
       for (let i = 0; i < N; i++) {
         arr.aR[i * 4] = Math.random();
         arr.aR[i * 4 + 1] = Math.random();
@@ -200,6 +207,33 @@
         },
       };
       stage.U = U;
+      stage.use = () => use(buf);
+      stage.use();
+
+      // a sparse field of dots over the whole page, so the cursor has something to push everywhere
+      if (finePointer && !reduce) {
+        const M = 520, a = { pos: new Float32Array(M * 2), col: new Float32Array(M * 3), siz: new Float32Array(M), r: new Float32Array(M * 4) };
+        for (let i = 0; i < M; i++) {
+          a.pos[i * 2] = Math.random() * 2 - 1;
+          a.pos[i * 2 + 1] = Math.random() * 2 - 1;
+          a.siz[i] = 1.6 + Math.random() * Math.random() * 4.5;
+          for (let j = 0; j < 4; j++) a.r[i * 4 + j] = Math.random();
+        }
+        const mk = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); return b; };
+        const pos = mk(a.pos), siz = mk(a.siz), col = mk(a.col);
+        const set = { aFrom: pos, aTo: pos, aCF: col, aCT: col, aSF: siz, aST: siz, aR: mk(a.r) };
+        stage.ambient = {
+          count: M,
+          use: () => use(set),
+          recolour() {
+            const muted = hex(theme[1]), accent = hex(theme[2]);
+            for (let i = 0; i < M; i++) a.col.set(a.r[i * 4] > 0.93 ? accent : muted, i * 3);
+            gl.bindBuffer(gl.ARRAY_BUFFER, col);
+            gl.bufferData(gl.ARRAY_BUFFER, a.col, gl.DYNAMIC_DRAW);
+          },
+        };
+        stage.ambient.recolour();
+      }
     }
   }
   if (!stage) root.classList.add('no-gl');
@@ -213,9 +247,9 @@
     clearTimeout(swapTimer);
     figEl.classList.add('swap');
     swapTimer = setTimeout(() => {
-      $('#fig-no').textContent = 'Fig. ' + String(projects.indexOf(p) + 1).padStart(2, '0');
+      $('#fig-no').textContent = 'Fig. ' + String(items.indexOf(p) + 1).padStart(2, '0');
       const name = $('#fig-name');
-      name.textContent = p.id;
+      name.textContent = p.repo ? p.id : p.context;
       name.href = '#' + p.id;
       $('#fig-cap').textContent = p.figure.caption;
       const roles = { ink: 0, muted: 1, accent: 2 };
@@ -228,8 +262,9 @@
   // ---------------------------------------------------------------- scenes
   const sections = [...document.querySelectorAll('[data-scene]')].filter((el) => el !== document.body);
   const panels = [...document.querySelectorAll('.panel')];
-  const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
-  const heroOrder = ['reddit-polarization-lab', 'eu-parl-observatory', 'diamond-eq', 'optiver-volatility-gnn', 'marea', 'deep-rl-market-maker-lob', 'transparent-scrape', 'ai-pertrophy', 'smart-hvac-rl-lab', 'econlab-causal-macro-rl'].map((id) => byId[id]).filter(Boolean);
+  const byId = Object.fromEntries(items.map((p) => [p.id, p]));
+  const heroFirst = ['reddit-polarization-lab', 'eu-parl-observatory', 'cropland-south-sudan', 'diamond-eq', 'optiver-volatility-gnn', 'chest-xray', 'marea'].map((id) => byId[id]).filter(Boolean);
+  const heroOrder = [...heroFirst, ...items.filter((p) => !heroFirst.includes(p))];
   let heroAt = 0, heroTimer = 0, scene = 'hero', activePanel = null, wanted = null;
 
   const want = (p, dur) => {
@@ -266,16 +301,75 @@
     }
   };
 
-  const pointer = { x: 9, y: 9, tx: 9, ty: 9, nx: 0, ny: 0, tnx: 0, tny: 0 };
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const pointer = { x: 9, y: 9, tx: 9, ty: 9, nx: 0, ny: 0, tnx: 0, tny: 0, px: -9999, py: -9999, sx: -9999, sy: -9999 };
+  if (finePointer) {
     addEventListener('pointermove', (e) => {
+      pointer.px = e.clientX; pointer.py = e.clientY;
+      if (pointer.sx < -9000) { pointer.sx = e.clientX; pointer.sy = e.clientY; }
       pointer.tx = (e.clientX - view.cx) / view.r;
       pointer.ty = -(e.clientY - view.cy) / view.r;
       pointer.tnx = (e.clientX / innerWidth) * 2 - 1;
       pointer.tny = (e.clientY / innerHeight) * 2 - 1;
     }, { passive: true });
-    document.addEventListener('pointerleave', () => { pointer.tx = 9; pointer.ty = 9; });
+    document.addEventListener('pointerleave', () => { pointer.tx = 9; pointer.ty = 9; pointer.px = -9999; pointer.py = -9999; });
   }
+
+  // big titles: every letter is its own span, and the ones near the cursor swell
+  const titles = [];
+  if (finePointer && !reduce) {
+    for (const el of document.querySelectorAll('h1, .contact h2, .group-title, .panel h3:not(.q)')) {
+      const swell = el.matches('h1, .contact h2');  // single words per line, so their width may change
+      const letters = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('small')) texts.push(walker.currentNode);
+      el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+      for (const node of texts) {
+        const frag = document.createDocumentFragment();
+        for (const part of node.textContent.split(/(\s+)/)) {
+          if (!part.trim()) { frag.append(part); continue; }
+          const word = document.createElement('span');
+          word.className = 'w';
+          word.setAttribute('aria-hidden', 'true');
+          for (const ch of part) {
+            const s = document.createElement('span');
+            s.className = 'ch';
+            s.textContent = ch;
+            word.append(s);
+            letters.push({ el: s, v: 0, shown: 0 });
+          }
+          frag.append(word);
+        }
+        node.replaceWith(frag);
+      }
+      titles.push({ el, letters, swell });
+    }
+  }
+  const moveLetters = () => {
+    for (const t of titles) {
+      const box = t.el.getBoundingClientRect();
+      if (box.bottom < -50 || box.top > innerHeight + 50) continue;
+      const reach = Math.max(70, parseFloat(getComputedStyle(t.el).fontSize) * 0.85);
+      const near = pointer.px > box.left - reach && pointer.px < box.right + reach && pointer.py > box.top - reach && pointer.py < box.bottom + reach;
+      const rects = near ? t.letters.map((l) => l.el.getBoundingClientRect()) : null;  // read first, write after
+      t.letters.forEach((l, i) => {
+        let goal = 0;
+        if (rects) {
+          const dx = pointer.px - (rects[i].left + rects[i].width / 2), dy = pointer.py - (rects[i].top + rects[i].height / 2);
+          goal = Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+        }
+        l.v += (goal - l.v) * 0.16;
+        if (Math.abs(l.v - l.shown) < 0.004) return;
+        l.shown = l.v < 0.004 ? 0 : l.v;
+        if (t.swell) {
+          l.el.style.fontVariationSettings = l.shown ? '"wght" ' + (700 + 100 * l.shown).toFixed(0) + ', "wdth" ' + (86 + 14 * l.shown).toFixed(1) : '';
+          l.el.style.transform = l.shown ? 'translateY(' + (-0.035 * l.shown).toFixed(4) + 'em)' : '';
+        } else {
+          l.el.style.transform = l.shown ? 'translateY(' + (-0.09 * l.shown).toFixed(4) + 'em) scale(' + (1 + 0.07 * l.shown).toFixed(4) + ')' : '';
+        }
+      });
+    }
+  };
 
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -293,6 +387,7 @@
     try { localStorage.setItem('theme', next); } catch (e) {}
     theme = themeColours();
     if (stage) stage.recolour();
+    if (stage && stage.ambient) stage.ambient.recolour();
   });
 
   // ---------------------------------------------------------------- frame loop
@@ -332,6 +427,7 @@
       if (half) track.style.transform = 'translate3d(' + -(drift % half) + 'px,0,0)';
     }
 
+    if (titles.length) moveLetters();
     if (!stage) return;
     const k = 1 - Math.pow(0.001, dt / 900);
     for (const key in view) view[key] += (target[key] - view[key]) * (reduce ? 1 : k);
@@ -343,15 +439,32 @@
     const dpr = canvas.width / innerWidth, U = stage.U;
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(U.uT, stage.t);
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform1f(U.uTime, now / 1000);
+    if (stage.ambient) {
+      const half = Math.max(innerWidth, innerHeight) / 2;
+      pointer.sx += (pointer.px - pointer.sx) * kp; pointer.sy += (pointer.py - pointer.sy) * kp;
+      stage.ambient.use();
+      gl.uniform1f(U.uT, 1);
+      gl.uniform1f(U.uScale, half * dpr);
+      gl.uniform1f(U.uSize, dpr);
+      gl.uniform1f(U.uPR, 150 / half);
+      gl.uniform1f(U.uMotion, 1);
+      gl.uniform1f(U.uSpread, 0);
+      gl.uniform1f(U.uAlpha, 0.5 * Math.min(1, view.alpha * 2));
+      gl.uniform2f(U.uCenter, canvas.width / 2, canvas.height / 2);
+      gl.uniform2f(U.uPointer, (pointer.sx - innerWidth / 2) / half, -(pointer.sy - innerHeight / 2) / half);
+      gl.uniform2f(U.uTilt, pointer.nx * 0.05, -pointer.ny * 0.05);
+      gl.drawArrays(gl.POINTS, 0, stage.ambient.count);
+      stage.use();
+    }
+    gl.uniform1f(U.uT, stage.t);
     gl.uniform1f(U.uScale, view.r * dpr);
     gl.uniform1f(U.uSize, (view.r / 300) * 1.5 * dpr);
     gl.uniform1f(U.uPR, 0.17);
     gl.uniform1f(U.uMotion, reduce ? 0 : 1);
     gl.uniform1f(U.uSpread, view.spread);
     gl.uniform1f(U.uAlpha, view.alpha);
-    gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uCenter, view.cx * dpr, view.cy * dpr);
     gl.uniform2f(U.uPointer, pointer.x, pointer.y);
     gl.uniform2f(U.uTilt, reduce ? 0 : pointer.nx * 0.07, reduce ? 0 : -pointer.ny * 0.07);
@@ -367,5 +480,5 @@
   document.body.classList.add('ready');
   started = true;
   cycle();
-  for (const pr of projects) loadFigure(pr.figure.id).catch(() => {});
+  for (const pr of items) loadFigure(pr.figure.id).catch(() => {});
 })();
