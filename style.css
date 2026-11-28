@@ -134,13 +134,13 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 
 @media (max-width:820px){
   #gl{z-index:3}
-  .mask{display:block;position:fixed;inset:0 0 auto 0;height:50svh;z-index:2;background:linear-gradient(var(--bg) 84%,transparent);pointer-events:none;transition:opacity .4s ease}
+  .mask{display:block;position:fixed;inset:0 0 auto 0;height:55svh;z-index:2;background:linear-gradient(var(--bg) 94%,transparent);pointer-events:none;transition:opacity .4s ease}
   [data-scene=about] .mask,[data-scene=contact] .mask{opacity:0}
   .top{padding:8px 8px 8px var(--gutter);gap:4px;font-size:.9rem}
   .top nav{gap:0}
   .top nav a{padding:12px 7px}
   .ext{display:none}
-  .hero{padding-top:52svh;min-height:100svh;justify-content:flex-start}
+  .hero{padding-top:55svh;min-height:100svh;justify-content:flex-start}
   h1{font-size:21vw}
   .intro{font-size:1rem}
   .actions{margin-top:18px}

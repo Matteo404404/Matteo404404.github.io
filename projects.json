@@ -45,7 +45,7 @@
       "title": "EU Parliament Observatory",
       "repo": "https://github.com/Matteo404404/eu-parl-observatory",
       "live": "https://matteo404404.github.io/eu-parl-observatory/",
-      "summary": "Searchable archive of EU Parliament lobbying and MEP declaration data, covering 18,144 register organisations, 747 MEPs and 10,803 conflict declarations.",
+      "summary": "Searchable archive of EU Parliament lobbying and MEP declaration data: 18,144 register organisations, 747 MEPs, 10,803 conflict declarations, the declared interests of 738 MEPs, 651 legislative files and ten topic trackers.",
       "stat": "747 MEPs",
       "figure": {
         "id": "eu",
@@ -71,7 +71,7 @@
       "kind": "tool",
       "title": "AI-pertrophy",
       "repo": "https://github.com/Matteo404404/ai-pertrophy",
-      "summary": "PyQt6 training log with a fitness-fatigue forecast per exercise.",
+      "summary": "Local-first Android tracker for strength training, cardio, food, sleep and bodyweight, reading and writing Health Connect.",
       "figure": {
         "id": "body",
         "caption": "Muscle groups by share of sets in the exercise library. Model: Z-Anatomy, CC BY-SA 4.0."
