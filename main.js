@@ -333,7 +333,9 @@
     const h = innerHeight, list = [{ y: 0, layout: 'hero', scene: 'hero' }];
     for (const el of panels) {
       if (pinned && el.classList.contains('card')) continue;
-      list.push({ y: docTop(el) + el.offsetHeight / 2 - h / 2, layout: el.dataset.layout === 'strip' ? 'right' : el.dataset.layout, item: byId[el.id], el, scene: 'work' });
+      // phones: the text starts below the figure, so the panel rests with its top at the top of the screen
+      const y = innerWidth <= 820 ? docTop(el) : docTop(el) + el.offsetHeight / 2 - h / 2;
+      list.push({ y, layout: el.dataset.layout === 'strip' ? 'right' : el.dataset.layout, item: byId[el.id], el, scene: 'work' });
     }
     if (pinned) {
       strip = { top: docTop(stripEl), len: Math.max(1, stripEl.offsetHeight - stripView.offsetHeight), cardW: cards[0].offsetWidth };
