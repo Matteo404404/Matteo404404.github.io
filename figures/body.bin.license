@@ -1,0 +1,16 @@
+figures/body.bin: points sampled on the muscle surfaces of the 3D body model of
+AI-pertrophy (web/public/body.bin in https://github.com/Matteo404404/ai-pertrophy),
+made by tools/build_figures.py. It is a derivative work and is shared under the same
+licence as its source, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+The rest of this repository stays under the MIT licence.
+
+Source and attribution:
+- Z-Anatomy, muscular system (MuscularSystem100.fbx, commit 4ef7d59) by Lluis Vinent
+  Juanico and the Z-Anatomy project, https://github.com/LluisV/Z-Anatomy, CC BY-SA 4.0.
+- Z-Anatomy is based on BodyParts3D: "BodyParts3D, © The Database Center for Life
+  Science licensed under CC Attribution 4.0 International",
+  https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+
+Changes: muscles grouped into 16 muscle groups and simplified (in AI-pertrophy), then
+sampled into 6,000 points by surface area, scaled, and coloured by each group's share of
+sets in AI-pertrophy's exercise library.

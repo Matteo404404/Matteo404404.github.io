@@ -6,12 +6,15 @@
 
 Each figure is N points. Output per figure: figures/<id>.bin, laid out as
 N*2 int16 (x, y in [-1, 1] scaled by 32767, y up), then N uint8 colour index,
-then N uint8 size (tenths of a unit). figures/index.json maps id -> palette and legend.
+then N uint8 size (tenths of a unit). A 3D figure appends N int16 z (towards the viewer)
+and has "z": true in figures/index.json, which maps id -> palette and legend ("v": 2 is
+this layout). The page turns 3D figures slowly around the vertical axis.
 Colour indices 0, 1, 2 are the page's ink, muted and accent colours; the
 figure's own palette starts at index 3.
 
 To add a figure: write a function that returns ((x, y, colour, size), palette,
-legend) with arrays of any length, register it in FIGURES, run this script,
+legend), or ((x, y, z, colour, size), ...) for a 3D one, optionally followed by
+{"pitch": radians to look down at it, "turn": "sway" to swing instead of spin}, with arrays of any length, register it in FIGURES, run this script,
 then point a project in projects.json at it with "figure": {"id": ...,
 "caption": ...}. A legend entry is [colour, label]; the colour is a hex value
 or one of "ink", "muted", "accent".
@@ -70,7 +73,7 @@ def fit(x, y, pad=0.94):
 
 def cat(parts):
     return tuple(np.concatenate([np.broadcast_to(np.asarray(p[i]), np.shape(p[0])) for p in parts])
-                 for i in range(4))
+                 for i in range(len(parts[0])))
 
 
 # ---------------------------------------------------------------- figures
@@ -103,29 +106,68 @@ def reddit():
 
 
 def eu():
-    """One dot per MEP, seated by political group, left to right."""
-    meps = json.loads((SRC / "eu-parl-observatory/site/data/meps.json").read_text())
-    meps = next(iter(meps.values())) if isinstance(meps, dict) else meps
-    stats = json.loads((SRC / "eu-parl-observatory/site/data/stats.json").read_text())
+    """Stage 2 of the observatory in 3D: the hemicycle as the base, the topic trackers above it and,
+    between them, the organisations members declared ties to. Only confirmed ties (no name-only matches)."""
+    data = SRC / "eu-parl-observatory/site/data"
+    meps = json.loads((data / "meps.json").read_text())["meps"]
+    stats = json.loads((data / "stats.json").read_text())
     order = ["The Left", "S&D", "Greens/EFA", "Renew", "PPE", "ECR", "PfE", "ESN", "NI"]
     alias = {"Verts/ALE": "Greens/EFA", "EPP": "PPE"}
-    groups = [alias.get(m.get("political_group"), m.get("political_group")) for m in meps]
-    groups = sorted((g if g in order else "NI" for g in groups), key=order.index)
+    group = lambda g: alias.get(g, g) if alias.get(g, g) in order else "NI"
+    meps = sorted(meps, key=lambda m: (order.index(group(m.get("political_group"))), m["identifier"]))
     rows = 13
     radii = np.linspace(0.42, 1.0, rows)
-    per = np.floor(radii / radii.sum() * len(groups)).astype(int)
-    per[-1] += len(groups) - per.sum()
-    seats = [(np.pi - np.pi * (k + 0.5) / n, r) for r, n in zip(radii, per) for k in range(n)]
-    seats.sort(key=lambda s: -s[0])
+    per = np.floor(radii / radii.sum() * len(meps)).astype(int)
+    per[-1] += len(meps) - per.sum()
+    seats = sorted(((np.pi - np.pi * (k + 0.5) / n, r) for r, n in zip(radii, per) for k in range(n)), key=lambda s: -s[0])
+    floor = -0.5
+    seat = {m["identifier"]: (0.85 * r * np.cos(a), floor, 0.85 * (0.5 - r * np.sin(a))) for (a, r), m in zip(seats, meps)}
+    colour = {m["identifier"]: 3 + order.index(group(m.get("political_group"))) for m in meps}
+
+    trackers = json.loads((data / "trackers/index.json").read_text())["trackers"]
+    trackers.sort(key=lambda t: -t["organisations"])
+    ring = {t["id"]: 2 * np.pi * i / len(trackers) for i, t in enumerate(trackers)}
+    hub = {k: np.array([0.62 * np.sin(a), 0.5, 0.62 * np.cos(a)]) for k, a in ring.items()}
+    parts, tied, org_trackers = [], {}, {}
+    for t in trackers:
+        n = max(30, round(np.sqrt(t["organisations"]) * 9))  # a ball of points; volume follows the organisations
+        u = rng.normal(size=(n, 3))
+        u = u / np.linalg.norm(u, axis=1)[:, None] * rng.random(n)[:, None] ** (1 / 3)
+        ball = hub[t["id"]] + u * 0.012 * t["organisations"] ** (1 / 3)
+        parts.append((ball[:, 0], ball[:, 1], ball[:, 2], INK, 13))
+        for tie in json.loads((data / f"trackers/{t['id']}.json").read_text())["member_ties"]:
+            if tie["mep_id"] in seat:  # member_ties holds confirmed ties only; name matches are listed apart
+                tied.setdefault(tie["register_id"], set()).add(tie["mep_id"])
+                org_trackers.setdefault(tie["register_id"], set()).add(t["id"])
+
+    def line(a, b, n, lift, col, size):
+        k = np.linspace(0, 1, n)[:, None]
+        mid = (a + b) / 2 + [0, lift, 0]
+        p = (1 - k) ** 2 * a + 2 * (1 - k) * k * mid + k ** 2 * b
+        return p[:, 0], p[:, 1], p[:, 2], col, size
+
+    for org, ids in tied.items():
+        centre = np.mean([hub[k] for k in org_trackers[org]], axis=0)
+        node = np.array([centre[0] * 0.8, 0.02, centre[2] * 0.8]) + rng.normal(0, 0.05, 3) * [1, 0.5, 1]
+        u = rng.normal(size=(9, 3))
+        u = node + u / np.linalg.norm(u, axis=1)[:, None] * 0.018
+        parts.append((u[:, 0], u[:, 1], u[:, 2], ACCENT, 14))
+        for k in org_trackers[org]:
+            parts.append(line(node, hub[k], 12, 0.05, MUTED, 8))
+        for mid in ids:
+            parts.append(line(np.array(seat[mid]), node, 30, 0.12, colour[mid], 14))
+    for mid, (x, y, z) in seat.items():  # one dot per seat; members with a tie sit a little larger
+        r = 0.0135 * (1.4 if any(mid in v for v in tied.values()) else 0.95)
+        parts.append(([x], [y], [z], colour[mid], [4000 * r]))
+    x, y, z, c, s = cat(parts)
+    raw = np.ptp(x)
+    x, y, z = fit3(x, y, z, 0.8)
+    y = y + 0.12  # looked at from above, the front rows come down towards the caption
+    s = np.where(s > 30, s * np.ptp(x) / raw, s)  # seat dots keep their size relative to the hemicycle
     pal = [stats["group_colors"].get(g, "#94a3b8") for g in order]
-    each = N // len(seats)
-    parts = []
-    for (ang, r), g in zip(seats, groups):
-        px, py = disc(each, r * np.cos(ang), r * np.sin(ang) - 0.5, 0.0155)
-        parts.append((px, py, order.index(g) + 3, one_dot(each, 0.0155 * 0.95)))
-    x, y, c, s = cat(parts)
     names = ["EPP" if g == "PPE" else g for g in order]
-    return (x * 0.95, y * 0.95, c, s), pal, [[p, g] for p, g in zip(pal, names)]
+    legend = [[p, g] for p, g in zip(pal, names)] + [["ink", "Topic tracker"], ["accent", "Organisation with a declared tie"]]
+    return (x, y, z, c, s), pal, legend, {"pitch": 0.42}  # seen from above, so the hemicycle shows
 
 
 def diamond():
@@ -169,24 +211,73 @@ def marea():
     return (x, y, c, s), [], [["ink", "Lesson"], ["accent", "Revision lesson"]]
 
 
-def pertrophy():
-    """Fitness, fatigue and readiness over a 12-week block, from the app's Banister constants."""
-    tau_fit, tau_fat, w = 30.0, 5.0, 1.3   # ml_engine/models/simple_lifting_predictor.py
-    days = np.arange(0, 112, 0.25)
-    sessions = [d for wk in range(12) for d in (wk * 7, wk * 7 + 2, wk * 7 + 4) if wk != 7]  # week 8 is a deload
-    def resp(tau):
-        return sum(np.where(days >= t, np.exp(-(days - t) / tau), 0) for t in sessions)
-    fit_c, fat_c = resp(tau_fit), w * resp(tau_fat)
-    ready = fit_c - fat_c
-    parts = []
-    for curve, colour, n, size in ((fit_c, 3, 1700, 15), (fat_c, 4, 1700, 15), (ready, ACCENT, 2300, 21)):
-        px, py = along(days / 112 * 14, curve, n, 0.012)
-        parts.append((px, py, colour, size))
-    sx = np.array(sessions) / 112 * 14
-    parts.append((np.repeat(sx, 9), np.tile(np.linspace(-0.9, -0.5, 9), len(sx)), MUTED, 10))
-    x, y, c, s = cat(parts)
-    x, y = fit(x, y)
-    return (x, y, c, s), [BLUE, RED], [[BLUE, "Fitness"], [RED, "Fatigue"], ["accent", "Readiness"], ["muted", "Session"]]
+def even(p, n):
+    """About n of the points p (k x 3) spread evenly: one per cell of a grid sized to leave n cells filled."""
+    lo, hi = 1e-4, 1.0
+    span = np.ptp(p, axis=0).max()
+    for _ in range(40):  # bisect the cell size
+        cell = (lo + hi) / 2 * span
+        _, first = np.unique(np.floor(p / cell).astype(np.int64), axis=0, return_index=True)
+        lo, hi = (cell / span, hi) if len(first) > n else (lo, cell / span)
+    return np.sort(first)
+
+
+def fit3(x, y, z, pad=0.94):
+    """Centre and scale a 3D figure so that it stays inside [-pad, pad] while it turns around the y axis."""
+    x, y, z = (np.asarray(a, float) for a in (x, y, z))
+    x, z = x - (x.min() + x.max()) / 2, z - (z.min() + z.max()) / 2
+    y = y - (y.min() + y.max()) / 2
+    s = max(np.hypot(x, z).max(), np.abs(y).max()) or 1
+    return x / s * pad, y / s * pad, z / s * pad
+
+
+def body():
+    """The muscles of the app's 3D body as points, coloured by each muscle group's share of fractional sets
+    over the app's exercise library (1 per primary muscle, 0.5 per secondary, as the app counts them)."""
+    web = SRC / "ai-pertrophy/web"
+    raw = (web / "public/body.bin").read_bytes()  # layout: web/scripts/build_body.mjs in that repository
+    n = int.from_bytes(raw[:4], "little")
+    head = json.loads(raw[4:4 + n])
+    lo, hi = np.array(head["min"]), np.array(head["max"])
+    off = 4 + n + (-(4 + n)) % 4
+    tris, group = [], []
+    for g in head["groups"]:
+        q = np.frombuffer(raw, "<i2", g["v"] * 3, off).reshape(-1, 3)
+        off += g["v"] * 6
+        off += (-off) % 4
+        idx = np.frombuffer(raw, "<u2" if g["v"] <= 65535 else "<u4", g["i"], off)
+        off += idx.nbytes
+        off += (-off) % 4
+        pos = (q + 32768.0) / 65535 * (hi - lo) + lo
+        tris.append(pos[idx.reshape(-1, 3)])
+        group += [g["id"]] * (len(idx) // 3)
+    tri, group = np.concatenate(tris), np.array(group)
+    area = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    pick = rng.choice(len(tri), 60000, p=area / area.sum())  # by area, so every square cm gets the same share
+    u, v = rng.random((2, len(pick)))
+    flip = u + v > 1
+    u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
+    t = tri[pick]
+    p = t[:, 0] + u[:, None] * (t[:, 1] - t[:, 0]) + v[:, None] * (t[:, 2] - t[:, 0])
+    keep = even(p, N)
+    p, g = p[keep], group[pick][keep]
+
+    share = {}
+    for e in json.loads((web / "src/data/exercises.json").read_text()):
+        for m in e["primary"]:
+            share[m] = share.get(m, 0) + 1
+        for m in e["secondary"]:
+            if m not in e["primary"]:
+                share[m] = share.get(m, 0) + 0.5
+    total = sum(share.values())
+    bins = [(0.03, "Under 3% of sets"), (0.06, "3 to 6%"), (0.10, "6 to 10%"), (1.01, "Over 10%")]
+    level = {m: next(i for i, (top, _) in enumerate(bins) if share.get(m, 0) / total < top) for m in set(g)}
+    c = np.array([MUTED if m == "other" else 3 + level[m] for m in g])
+    s = np.where(c == MUTED, 13, 19)
+    x, y, z = fit3(p[:, 0], p[:, 1], p[:, 2], 0.8)
+    y = y + 0.12  # tall: leave room for the caption below
+    pal = ["#3bb5c4", "#c9a227", ORANGE, RED]
+    return (x, y, z, c, s), pal, [[col, label] for col, (_, label) in zip(pal, bins)] + [["muted", "Other muscles"]]
 
 
 def scrape():
@@ -415,29 +506,35 @@ def xray():
     return (x, y, c, s), [RED, ORANGE], [["accent", "Correct"], [RED, "Disease called no finding"], ["muted", "Other disease"], [ORANGE, "False alarm"]]
 
 
-FIGURES = {f.__name__: f for f in (reddit, eu, diamond, marea, pertrophy, scrape, optiver, econ, hvac, marketmaker,
+FIGURES = {f.__name__: f for f in (reddit, eu, diamond, marea, body, scrape, optiver, econ, hvac, marketmaker,
                                    cropland, crime, xray)}
 
 
-def save(name, data, palette, legend):
-    x, y, c, s = (np.asarray(a) for a in data)
+def save(name, data, palette, legend, view=None):
+    data = [np.asarray(a, float) for a in data]
+    if len(data) == 4:  # a flat figure
+        data.insert(2, np.zeros(len(data[0])))
+    x, y, z, c, s = data
     n = len(x)
     if n >= N:
         keep = np.sort(rng.choice(n, N, replace=False))
-        x, y, c, s = x[keep], y[keep], c[keep], s[keep]
+        x, y, z, c, s = x[keep], y[keep], z[keep], c[keep], s[keep]
     else:  # pad with hidden copies so every figure has N points
         extra = rng.choice(n, N - n)
-        x, y, c = np.concatenate([x, x[extra]]), np.concatenate([y, y[extra]]), np.concatenate([c, c[extra]])
+        x, y, z, c = (np.concatenate([a, a[extra]]) for a in (x, y, z, c))
         s = np.concatenate([s, np.zeros(N - n)])
     order = np.lexsort((y, x))  # left to right, so a morph sweeps instead of crossing at random
-    xy = np.clip(np.stack([x, y], 1)[order] * 32767, -32767, 32767).astype("<i2")
-    blob = xy.tobytes() + c[order].astype(np.uint8).tobytes() + np.clip(s[order], 0, 255).astype(np.uint8).tobytes()
-    assert len(blob) == N * 6
+    q = lambda a: np.clip(a[order] * 32767, -32767, 32767).astype("<i2")
+    blob = np.stack([q(x), q(y)], 1).tobytes() + c[order].astype(np.uint8).tobytes() + np.clip(s[order], 0, 255).astype(np.uint8).tobytes()
+    solid = bool(np.any(z))
+    if solid:
+        blob += q(z).tobytes()
+    assert len(blob) == N * (8 if solid else 6)
     (OUT / f"{name}.bin").write_bytes(blob)
     index_path = OUT / "index.json"
-    index = json.loads(index_path.read_text()) if index_path.exists() else {"n": N, "figures": {}}
-    index["n"] = N
-    index["figures"][name] = {"palette": palette, "legend": legend}
+    index = json.loads(index_path.read_text()) if index_path.exists() else {"figures": {}}
+    index["n"], index["v"] = N, 2
+    index["figures"][name] = {"palette": palette, "legend": legend, **({"z": True} if solid else {}), **(view or {})}
     index_path.write_text(json.dumps(index, indent=1) + "\n")
     print(f"{name}: {n} points -> figures/{name}.bin")
 

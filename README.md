@@ -2,12 +2,12 @@
 
 My portfolio: https://matteo404404.github.io
 
-A static page with no build step. Each project is shown next to a figure made of 6,000 points, drawn from that project's own data (seats of the EU Parliament, a Reddit interaction network, an equalizer target curve and so on).
+A static page with no build step. Each project is shown next to a figure made of 6,000 points, drawn from that project's own data (a Reddit interaction network, an equalizer target curve, the muscles of a 3D body and so on).
 
 ## How it is put together
 
 - `projects.json` is the one source of facts: who I am, the projects, their results and the TU/e course projects (`coursework`, each with its own figure but no repository link, since those repositories are shared). The page reads it when it loads.
-- `figures/` holds one small binary file per figure and `index.json` with their colours and legends. They are built by `tools/build_figures.py`.
+- `figures/` holds one small binary file per figure and `index.json` with their colours and legends. They are built by `tools/build_figures.py`. A figure can be 3D: its file carries a depth value per point, and the page turns it slowly around the vertical axis (not with reduced motion) and a little further with the pointer. Flat and 3D figures morph into each other.
 - `main.js` renders the page and draws the points with WebGL. With a mouse, the points and the letters of the large titles react to the cursor. `style.css` has a light and a dark theme.
 - `tools/sync.py` builds my GitHub profile README from the same `projects.json` and prints the text for the LinkedIn project entries, so the three places say the same thing.
 
@@ -40,3 +40,5 @@ A push to `main` publishes the site through GitHub Pages.
 ## Licence
 
 Code: MIT, see [LICENSE](LICENSE). The fonts are Bricolage Grotesque and Geist Mono, both under the SIL Open Font License (texts in `fonts/`).
+
+`figures/body.bin`, the AI-pertrophy figure, is points sampled on a 3D muscle model derived from Z-Anatomy (https://github.com/LluisV/Z-Anatomy, CC BY-SA 4.0, read 2026-11-28), which is based on BodyParts3D ("BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International", https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html, read 2026-11-28). That one file is shared under CC BY-SA 4.0; attribution and changes are in [figures/body.bin.license](figures/body.bin.license). The figure caption credits the model.

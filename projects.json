@@ -49,7 +49,7 @@
       "stat": "747 MEPs",
       "figure": {
         "id": "eu",
-        "caption": "The 747 MEPs in the archive, one dot each, seated by political group."
+        "caption": "The ten topic trackers (top), the organisations members declared ties to (middle) and the 747 seats by group. Documented ties only."
       },
       "pinned": true,
       "linkedin": true
@@ -73,8 +73,8 @@
       "repo": "https://github.com/Matteo404404/ai-pertrophy",
       "summary": "PyQt6 training log with a fitness-fatigue forecast per exercise.",
       "figure": {
-        "id": "pertrophy",
-        "caption": "Twelve weeks of training with one deload week, run through the app's fitness-fatigue model."
+        "id": "body",
+        "caption": "The app's 3D muscle map, each group shaded by its share of sets across the exercise library. Model: Z-Anatomy, CC BY-SA 4.0."
       },
       "pinned": true,
       "linkedin": true

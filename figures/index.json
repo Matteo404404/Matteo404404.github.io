@@ -61,8 +61,18 @@
     [
      "#94a3b8",
      "NI"
+    ],
+    [
+     "ink",
+     "Topic tracker"
+    ],
+    [
+     "accent",
+     "Organisation with a declared tie"
     ]
-   ]
+   ],
+   "z": true,
+   "pitch": 0.42
   },
   "diamond": {
    "palette": [],
@@ -83,30 +93,6 @@
     [
      "accent",
      "Revision lesson"
-    ]
-   ]
-  },
-  "pertrophy": {
-   "palette": [
-    "#3d7fe6",
-    "#e5484d"
-   ],
-   "legend": [
-    [
-     "#3d7fe6",
-     "Fitness"
-    ],
-    [
-     "#e5484d",
-     "Fatigue"
-    ],
-    [
-     "accent",
-     "Readiness"
-    ],
-    [
-     "muted",
-     "Session"
     ]
    ]
   },
@@ -312,6 +298,38 @@
      "False alarm"
     ]
    ]
+  },
+  "body": {
+   "palette": [
+    "#3bb5c4",
+    "#c9a227",
+    "#f0892a",
+    "#e5484d"
+   ],
+   "legend": [
+    [
+     "#3bb5c4",
+     "Under 3% of sets"
+    ],
+    [
+     "#c9a227",
+     "3 to 6%"
+    ],
+    [
+     "#f0892a",
+     "6 to 10%"
+    ],
+    [
+     "#e5484d",
+     "Over 10%"
+    ],
+    [
+     "muted",
+     "Other muscles"
+    ]
+   ],
+   "z": true
   }
- }
+ },
+ "v": 2
 }

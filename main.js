@@ -63,6 +63,9 @@
         xy: new Int16Array(buf, 0, N * 2),
         c: new Uint8Array(buf, N * 4, N),
         s: new Uint8Array(buf, N * 5, N),
+        z: index.figures[id].z && buf.byteLength >= N * 8 ? new Int16Array(buf, N * 6, N) : null,  // 3D figures carry depth after the sizes (a stale cached file has none)
+        turn: index.figures[id].turn,
+        pitch: index.figures[id].pitch || 0,
         palette: index.figures[id].palette,
       })));
     }
@@ -80,7 +83,7 @@
       c[i] = k > 0.965 ? 2 : k > 0.6 ? 0 : 1;
       s[i] = 6 + rnd() * rnd() * 34;
     }
-    return { id: 'scatter', xy, c, s, palette: [] };
+    return { id: 'scatter', xy, c, s, z: null, palette: [] };
   })();
 
   // ---------------------------------------------------------------- stage
@@ -100,13 +103,20 @@
   let stage = null;
   if (gl) {
     const vs = `
-      attribute vec2 aFrom, aTo; attribute vec3 aCF, aCT; attribute float aSF, aST; attribute vec4 aR;
-      uniform float uT, uTime, uScale, uSize, uPR, uMotion, uSpread; uniform vec2 uRes, uCenter, uPointer, uTilt;
+      attribute vec3 aFrom, aTo, aCF, aCT; attribute float aSF, aST; attribute vec4 aR;
+      uniform float uT, uTime, uScale, uSize, uPR, uMotion, uSpread; uniform vec2 uRes, uCenter, uPointer, uTilt, uRotF, uRotT;
       varying vec3 vC; varying float vA;
+      vec3 turn(vec3 q, vec2 a) {  // a.x around the vertical axis, then a.y around the horizontal one
+        vec2 cs = vec2(cos(a.x), sin(a.x)), ct = vec2(cos(a.y), sin(a.y));
+        q = vec3(q.x * cs.x + q.z * cs.y, q.y, q.z * cs.x - q.x * cs.y);
+        return vec3(q.x, q.y * ct.x - q.z * ct.y, q.y * ct.y + q.z * ct.x);
+      }
       void main() {
         float l = clamp((uT - aR.z * 0.6) / 0.4, 0.0, 1.0);
         float e = l * l * l * (l * (l * 6.0 - 15.0) + 10.0);
-        vec2 p = mix(aFrom, aTo, e);
+        vec3 p3 = mix(turn(aFrom, uRotF), turn(aTo, uRotT), e);
+        float depth = 1.0 / (1.0 - p3.z * 0.22);  // perspective; flat figures have z = 0 and stay as they were
+        vec2 p = p3.xy * depth;
         float mid = sin(3.14159 * e);
         float ang = aR.x * 6.2831 + uTime * 0.5;
         p += mid * 0.2 * (0.35 + aR.y) * vec2(cos(ang + p.y * 3.0), sin(ang * 1.3 + p.x * 3.0)) * uMotion;
@@ -120,9 +130,9 @@
         gl_Position = vec4(px / uRes * 2.0 - 1.0, 0.0, 1.0);
         gl_Position.y = -gl_Position.y;
         float size = mix(aSF, aST, e);
-        gl_PointSize = size * uSize * (1.0 + z * 0.5 + mid * 0.5);
+        gl_PointSize = size * uSize * (1.0 + z * 0.5 + mid * 0.5) * depth;
         vC = mix(aCF, aCT, e);
-        vA = smoothstep(0.0, 0.4, size);
+        vA = smoothstep(0.0, 0.4, size) * clamp(1.0 + p3.z * 1.6, 0.22, 1.0);  // the far side fades
       }`;
     const fs = `
       precision mediump float; varying vec3 vC; varying float vA; uniform float uAlpha;
@@ -139,8 +149,8 @@
       gl.useProgram(prog);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const arr = { aFrom: new Float32Array(N * 2), aTo: new Float32Array(N * 2), aCF: new Float32Array(N * 3), aCT: new Float32Array(N * 3), aSF: new Float32Array(N), aST: new Float32Array(N), aR: new Float32Array(N * 4) };
-      const size = { aFrom: 2, aTo: 2, aCF: 3, aCT: 3, aSF: 1, aST: 1, aR: 4 };
+      const arr = { aFrom: new Float32Array(N * 3), aTo: new Float32Array(N * 3), aCF: new Float32Array(N * 3), aCT: new Float32Array(N * 3), aSF: new Float32Array(N), aST: new Float32Array(N), aR: new Float32Array(N * 4) };
+      const size = { aFrom: 3, aTo: 3, aCF: 3, aCT: 3, aSF: 1, aST: 1, aR: 4 };
       const buf = {};
       const upload = (name) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buf[name]);
@@ -164,31 +174,41 @@
       }
       upload('aR');
       const U = {};
-      for (const n of ['uT', 'uTime', 'uScale', 'uSize', 'uPR', 'uMotion', 'uSpread', 'uRes', 'uCenter', 'uPointer', 'uTilt', 'uAlpha']) U[n] = gl.getUniformLocation(prog, n);
+      for (const n of ['uT', 'uTime', 'uScale', 'uSize', 'uPR', 'uMotion', 'uSpread', 'uRes', 'uCenter', 'uPointer', 'uTilt', 'uAlpha', 'uRotF', 'uRotT']) U[n] = gl.getUniformLocation(prog, n);
 
       const fill = (fig, pos, col, siz) => {
         const cols = new Map();
         for (let i = 0; i < N; i++) {
-          pos[i * 2] = fig.xy[i * 2] / 32767;
-          pos[i * 2 + 1] = fig.xy[i * 2 + 1] / 32767;
+          pos[i * 3] = fig.xy[i * 2] / 32767;
+          pos[i * 3 + 1] = fig.xy[i * 2 + 1] / 32767;
+          pos[i * 3 + 2] = fig.z ? fig.z[i] / 32767 : 0;
           const key = fig.c[i];
           if (!cols.has(key)) cols.set(key, hex(colourOf(fig, key)));
           col.set(cols.get(key), i * 3);
           siz[i] = fig.s[i] / 10;
         }
       };
+      const turn = (a, i, [yaw, pitch]) => {  // same as turn() in the shader
+        const x = a[i * 3], y = a[i * 3 + 1], z = a[i * 3 + 2];
+        const cx = Math.cos(yaw), sx = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const x1 = x * cx + z * sx, z1 = z * cx - x * sx;
+        return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
+      };
       stage = {
-        t: 1, start: 0, dur: 1, fig: null,
+        t: 1, start: 0, dur: 1, fig: null, rotF: [0, 0], rotT: [0, 0],
         show(fig, dur) {
           if (this.fig === fig) return;
-          if (this.fig) {  // bake where each point is now, so a morph can be interrupted
+          if (this.fig) {  // bake where each point is now, turned as it is drawn, so a morph can be interrupted
             for (let i = 0; i < N; i++) {
               const l = Math.min(1, Math.max(0, (this.t - arr.aR[i * 4 + 2] * 0.6) / 0.4));
               const e = l * l * l * (l * (l * 6 - 15) + 10);
-              for (const [a, b, k] of [[arr.aFrom, arr.aTo, 2], [arr.aCF, arr.aCT, 3], [arr.aSF, arr.aST, 1]]) {
-                for (let j = 0; j < k; j++) a[i * k + j] += (b[i * k + j] - a[i * k + j]) * e;
+              const a = turn(arr.aFrom, i, this.rotF), b = turn(arr.aTo, i, this.rotT);
+              for (let j = 0; j < 3; j++) arr.aFrom[i * 3 + j] = a[j] + (b[j] - a[j]) * e;
+              for (const [p, q, k] of [[arr.aCF, arr.aCT, 3], [arr.aSF, arr.aST, 1]]) {
+                for (let j = 0; j < k; j++) p[i * k + j] += (q[i * k + j] - p[i * k + j]) * e;
               }
             }
+            this.rotF = [0, 0];
           } else {
             fill(scatter, arr.aFrom, arr.aCF, arr.aSF);
           }
@@ -212,10 +232,10 @@
 
       // a sparse field of dots over the whole page, so the cursor has something to push everywhere
       if (finePointer && !reduce) {
-        const M = 520, a = { pos: new Float32Array(M * 2), col: new Float32Array(M * 3), siz: new Float32Array(M), r: new Float32Array(M * 4) };
+        const M = 520, a = { pos: new Float32Array(M * 3), col: new Float32Array(M * 3), siz: new Float32Array(M), r: new Float32Array(M * 4) };
         for (let i = 0; i < M; i++) {
-          a.pos[i * 2] = Math.random() * 2 - 1;
-          a.pos[i * 2 + 1] = Math.random() * 2 - 1;
+          a.pos[i * 3] = Math.random() * 2 - 1;
+          a.pos[i * 3 + 1] = Math.random() * 2 - 1;
           a.siz[i] = 1.6 + Math.random() * Math.random() * 4.5;
           for (let j = 0; j < 4; j++) a.r[i * 4 + j] = Math.random();
         }
@@ -263,7 +283,7 @@
   const sections = [...document.querySelectorAll('[data-scene]')].filter((el) => el !== document.body);
   const panels = [...document.querySelectorAll('.panel')];
   const byId = Object.fromEntries(items.map((p) => [p.id, p]));
-  const heroFirst = ['reddit-polarization-lab', 'eu-parl-observatory', 'cropland-south-sudan', 'diamond-eq', 'optiver-volatility-gnn', 'chest-xray', 'marea'].map((id) => byId[id]).filter(Boolean);
+  const heroFirst = ['reddit-polarization-lab', 'eu-parl-observatory', 'cropland-south-sudan', 'ai-pertrophy', 'diamond-eq', 'optiver-volatility-gnn', 'chest-xray', 'marea'].map((id) => byId[id]).filter(Boolean);
   const heroOrder = [...heroFirst, ...items.filter((p) => !heroFirst.includes(p))];
   let heroAt = 0, heroTimer = 0, scene = 'hero', activePanel = null, wanted = null;
 
@@ -455,6 +475,8 @@
       gl.uniform2f(U.uCenter, canvas.width / 2, canvas.height / 2);
       gl.uniform2f(U.uPointer, (pointer.sx - innerWidth / 2) / half, -(pointer.sy - innerHeight / 2) / half);
       gl.uniform2f(U.uTilt, pointer.nx * 0.05, -pointer.ny * 0.05);
+      gl.uniform2f(U.uRotF, 0, 0);
+      gl.uniform2f(U.uRotT, 0, 0);
       gl.drawArrays(gl.POINTS, 0, stage.ambient.count);
       stage.use();
     }
@@ -468,6 +490,14 @@
     gl.uniform2f(U.uCenter, view.cx * dpr, view.cy * dpr);
     gl.uniform2f(U.uPointer, pointer.x, pointer.y);
     gl.uniform2f(U.uTilt, reduce ? 0 : pointer.nx * 0.07, reduce ? 0 : -pointer.ny * 0.07);
+    const f = stage.fig;
+    if (f && f.z) {  // 3D figures turn slowly; the pointer turns them a little further
+      const age = reduce ? 0 : (now - stage.start) / 1000;
+      const yaw = f.turn === 'sway' ? 0.3 + 0.45 * Math.sin(age * 0.35) : -0.5 + age * 0.22;
+      stage.rotT = reduce ? [yaw, f.pitch] : [yaw + pointer.nx * 0.6, f.pitch + pointer.ny * 0.25];
+    } else stage.rotT = [0, 0];
+    gl.uniform2f(U.uRotF, stage.rotF[0], stage.rotF[1]);
+    gl.uniform2f(U.uRotT, stage.rotT[0], stage.rotT[1]);
     gl.drawArrays(gl.POINTS, 0, N);
   };
 
