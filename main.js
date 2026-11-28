@@ -29,31 +29,38 @@
   $('#about-text').textContent = data.person.about;
   $('#updated').textContent = 'Updated ' + data.updated;
 
+  // Each project gets a composition: text on one side and the figure on the other, or a large figure with the
+  // text on a plate. The course projects run as a horizontal strip pinned while you scroll.
+  const CYCLE = ['left', 'right', 'full'];
   const groups = [['tool', 'Tools I use'], ['research', 'Research projects'], ['course', 'At TU/e']];
+  const repoLinks = (p) => '<p class="links"><a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a>' +
+    (p.live ? '<a class="arrow" href="' + esc(p.live) + '">Live site <span aria-hidden="true">↗</span></a>' : '') + '</p>';
   let no = 0;
   $('#work').innerHTML = groups.map(([kind, title]) => {
     const list = kind === 'course' ? data.coursework : projects.filter((p) => p.kind === kind);
-    return '<h2 class="group-title">' + title + ' <small>' + String(list.length).padStart(2, '0') + '</small></h2>' +
-      list.map((p) => {
-        no++;
-        const num = '<b>' + String(no).padStart(2, '0') + '</b>';
-        if (kind === 'course') {
-          return '<article class="panel" id="' + esc(p.id) + '"><p class="meta">' + num + '<span>' + esc(p.context) + '</span><span>' + esc(p.period) + '</span><span>Group project</span></p>' +
-            '<h3 class="t">' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p>' +
-            (p.repo ? '<p class="links"><a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a></p>' : '') + '</article>';
-        }
-        const links = '<a class="arrow" href="' + esc(p.repo) + '">Repository <span aria-hidden="true">↗</span></a>' +
-          (p.live ? '<a class="arrow" href="' + esc(p.live) + '">Live site <span aria-hidden="true">↗</span></a>' : '');
-        const head = '<p class="meta">' + num + '<span>' + esc(p.id) + '</span></p>';
-        const body = kind === 'tool'
+    const arts = list.map((p) => {
+      no++;
+      const num = '<b>' + String(no).padStart(2, '0') + '</b>';
+      let inner, layout = CYCLE[(no - 1) % CYCLE.length];
+      if (kind === 'course') {
+        layout = 'strip';
+        inner = '<p class="meta">' + num + '<span>' + esc(p.context) + '</span><span>' + esc(p.period) + '</span><span>Group project</span></p>' +
+          '<h3 class="t">' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p>' + (p.repo ? repoLinks(p) : '');
+      } else {
+        inner = '<p class="meta">' + num + '<span>' + esc(p.id) + '</span></p>' + (kind === 'tool'
           ? '<h3>' + esc(p.title) + '</h3><p class="summary">' + esc(p.summary) + '</p>'
-          : '<h3 class="q">' + esc(p.question) + '</h3><dl class="result"><dt>What came out</dt><dd><span>' + esc(p.result) + '</span></dd></dl>';
-        return '<article class="panel" id="' + esc(p.id) + '">' + head + body + '<p class="links">' + links + '</p></article>';
-      }).join('');
+          : '<h3 class="q">' + esc(p.question) + '</h3><dl class="result"><dt>What came out</dt><dd><span>' + esc(p.result) + '</span></dd></dl>') + repoLinks(p);
+      }
+      return '<article class="panel ' + (kind === 'course' ? 'card' : 'l-' + layout) + '" id="' + esc(p.id) + '" data-layout="' + layout + '"><div class="copy">' + inner + '</div></article>';
+    }).join('');
+    return '<h2 class="group-title">' + title + ' <small>' + String(list.length).padStart(2, '0') + '</small></h2>' +
+      (kind === 'course' ? '<div class="strip" id="strip" style="--cards:' + list.length + '"><div class="strip-view"><div class="strip-track">' + arts + '</div></div></div>' : arts);
   }).join('');
 
   const stats = projects.filter((p) => p.stat).map((p) => '<span>' + esc(p.stat) + '</span>').join('');
   $('#marquee').innerHTML = stats + stats + stats + stats;
+  const names = items.map((p) => '<span>' + esc(p.title || p.id) + '</span>').join('');
+  $('#marquee2').innerHTML = names + names;
 
   // ---------------------------------------------------------------- figures
   const cache = new Map();
@@ -105,7 +112,7 @@
   if (gl) {
     const vs = `
       attribute vec3 aFrom, aTo, aCF, aCT; attribute float aSF, aST; attribute vec4 aR;
-      uniform float uT, uTime, uScale, uSize, uPR, uMotion, uSpread; uniform vec2 uRes, uCenter, uPointer, uTilt, uRotF, uRotT;
+      uniform float uT, uTime, uScale, uSize, uPR, uMotion, uSpread, uRoll, uBurst; uniform vec2 uRes, uCenter, uPointer, uTilt, uRotF, uRotT;
       varying vec3 vC; varying float vA;
       vec3 turn(vec3 q, vec2 a) {  // a.x around the vertical axis, then a.y around the horizontal one
         vec2 cs = vec2(cos(a.x), sin(a.x)), ct = vec2(cos(a.y), sin(a.y));
@@ -123,6 +130,10 @@
         p += mid * 0.2 * (0.35 + aR.y) * vec2(cos(ang + p.y * 3.0), sin(ang * 1.3 + p.x * 3.0)) * uMotion;
         p += 0.004 * vec2(sin(uTime * 0.9 + aR.x * 40.0), cos(uTime * 0.7 + aR.y * 40.0)) * uMotion;
         p *= 1.0 + uSpread;
+        float ba = aR.x * 6.2831 + uTime * 0.3;  // scroll transitions scatter the points outwards and let them regroup
+        p += uBurst * (0.25 + aR.y) * vec2(cos(ba), sin(ba));
+        vec2 rl = vec2(cos(uRoll), sin(uRoll));  // the whole figure rolls in its plane as it travels
+        p = vec2(p.x * rl.x - p.y * rl.y, p.x * rl.y + p.y * rl.x);
         float z = aR.w - 0.5;
         p += z * uTilt * (0.3 + mid);
         vec2 d = p - uPointer;
@@ -175,7 +186,7 @@
       }
       upload('aR');
       const U = {};
-      for (const n of ['uT', 'uTime', 'uScale', 'uSize', 'uPR', 'uMotion', 'uSpread', 'uRes', 'uCenter', 'uPointer', 'uTilt', 'uAlpha', 'uRotF', 'uRotT']) U[n] = gl.getUniformLocation(prog, n);
+      for (const n of ['uT', 'uTime', 'uScale', 'uSize', 'uPR', 'uMotion', 'uSpread', 'uRes', 'uCenter', 'uPointer', 'uTilt', 'uAlpha', 'uRotF', 'uRotT', 'uRoll', 'uBurst']) U[n] = gl.getUniformLocation(prog, n);
 
       const fill = (fig, pos, col, siz) => {
         const cols = new Map();
@@ -218,6 +229,7 @@
           this.fig = fig;
           this.t = reduce ? 1 : 0;
           this.start = performance.now();
+          this.y0 = scrollY;
           this.dur = dur || 1500;
         },
         recolour() {
@@ -262,7 +274,7 @@
   // ---------------------------------------------------------------- caption
   const figEl = $('#fig');
   let captionFor = null, swapTimer = 0;
-  const setCaption = (p) => {
+  const setCaption = (p, layout) => {
     if (captionFor === p) return;
     captionFor = p;
     clearTimeout(swapTimer);
@@ -276,22 +288,29 @@
       const roles = { ink: 0, muted: 1, accent: 2 };
       $('#fig-legend').innerHTML = (index.figures[p.figure.id].legend || []).map(([col, label]) =>
         '<li><i style="background:' + (col in roles ? 'var(--' + col + ')' : esc(col)) + '"></i>' + esc(label) + '</li>').join('');
+      document.body.dataset.layout = layout;  // the caption follows the figure's side
       figEl.classList.remove('swap');
     }, 180);
   };
 
   // ---------------------------------------------------------------- scenes
-  const sections = [...document.querySelectorAll('[data-scene]')].filter((el) => el !== document.body);
+  // The page is a list of stops, one per place the figure rests (hero, each panel, each strip card, about,
+  // contact). Between two stops the scroll position moves the figure along a path: it rolls across to the other
+  // side, or rolls out of the screen and the next one rolls in, scattering and regrouping on the way.
+  root.classList.toggle('motion', !reduce);
   const panels = [...document.querySelectorAll('.panel')];
+  const cards = panels.filter((el) => el.classList.contains('card'));
+  const stripEl = $('#strip'), stripTrack = stripEl && stripEl.querySelector('.strip-track'), stripView = stripEl && stripEl.querySelector('.strip-view');
+  const pinned = stripEl && !reduce && cards.length > 1;  // with reduced motion the cards are a plain vertical list
   const byId = Object.fromEntries(items.map((p) => [p.id, p]));
   const heroFirst = ['reddit-polarization-lab', 'eu-parl-observatory', 'cropland-south-sudan', 'ai-pertrophy', 'diamond-eq', 'optiver-volatility-gnn', 'chest-xray', 'marea'].map((id) => byId[id]).filter(Boolean);
   const heroOrder = [...heroFirst, ...items.filter((p) => !heroFirst.includes(p))];
-  let heroAt = 0, heroTimer = 0, scene = 'hero', activePanel = null, wanted = null;
+  let heroAt = 0, heroTimer = 0, scene = 'hero', active = null, wanted;
 
-  const want = (p, dur) => {
+  const want = (p, layout, dur) => {
     if (wanted === p) return;
     wanted = p;
-    if (p) setCaption(p);
+    if (p) setCaption(p, layout);
     if (!stage) return;
     if (!p) return stage.show(scatter, dur || 1700);
     loadFigure(p.figure.id).then((fig) => { if (wanted === p) stage.show(fig, dur); });
@@ -300,28 +319,97 @@
     clearTimeout(heroTimer);
     if (reduce) return;
     heroTimer = setTimeout(() => {
-      if (scene === 'hero' && !document.hidden) { heroAt = (heroAt + 1) % heroOrder.length; want(heroOrder[heroAt]); }
+      if (scene === 'hero' && !document.hidden) { heroAt = (heroAt + 1) % heroOrder.length; want(heroOrder[heroAt], 'hero'); }
       cycle();
     }, 6000);
   };
-  const step = (d) => { heroAt = (heroAt + d + heroOrder.length) % heroOrder.length; want(heroOrder[heroAt], 1200); cycle(); };
+  const step = (d) => { heroAt = (heroAt + d + heroOrder.length) % heroOrder.length; want(heroOrder[heroAt], 'hero', 1200); cycle(); };
   $('#fig-prev').addEventListener('click', () => step(-1));
   $('#fig-next').addEventListener('click', () => step(1));
 
-  const view = { cx: 0, cy: 0, r: 1, alpha: 0, spread: 0 };
-  const target = { cx: 0, cy: 0, r: 1, alpha: 1, spread: 0 };
-  const layout = () => {
-    const w = innerWidth, h = innerHeight, small = w <= 820;
-    if (scene === 'hero' || scene === 'work') {
-      target.alpha = 1; target.spread = 0;
-      if (small) { target.cx = w / 2; target.cy = h * 0.255; target.r = Math.min(w * 0.44, h * 0.185); }
-      else { target.cx = w * 0.735; target.cy = h * (scene === 'hero' ? 0.47 : 0.45); target.r = Math.min(h * 0.37, w * 0.235); }
-    } else {
-      target.cx = w / 2; target.cy = h / 2; target.r = Math.max(w, h) * 0.5; target.spread = 0.25;
-      target.alpha = scene === 'about' ? 0.2 : small ? 0.3 : 0.55;
+  const docTop = (el) => { let t = 0; for (let e = el; e; e = e.offsetParent) t += e.offsetTop; return t; };
+  let stops = [], strip = { top: 0, len: 1, cardW: 1 }, contactTop = 0;
+  const measure = () => {
+    const h = innerHeight, list = [{ y: 0, layout: 'hero', scene: 'hero' }];
+    for (const el of panels) {
+      if (pinned && el.classList.contains('card')) continue;
+      list.push({ y: docTop(el) + el.offsetHeight / 2 - h / 2, layout: el.dataset.layout === 'strip' ? 'right' : el.dataset.layout, item: byId[el.id], el, scene: 'work' });
     }
+    if (pinned) {
+      strip = { top: docTop(stripEl), len: Math.max(1, stripEl.offsetHeight - stripView.offsetHeight), cardW: cards[0].offsetWidth };
+      cards.forEach((el, k) => list.push({ y: strip.top + (strip.len * k) / (cards.length - 1), layout: 'strip', k, item: byId[el.id], el, scene: 'work' }));
+    }
+    const about = $('#about'), contact = $('#contact'), maxY = document.documentElement.scrollHeight - h;
+    contactTop = docTop(contact);
+    list.push({ y: docTop(about) + about.offsetHeight / 2 - h / 2, layout: 'about', scene: 'about' });
+    list.push({ y: Math.min(maxY, contactTop + contact.offsetHeight / 2 - h / 2), layout: 'contact', scene: 'contact' });
+    for (let i = 1; i < list.length; i++) list[i].y = Math.max(list[i].y, list[i - 1].y + 1);
+    stops = list;
   };
 
+  // where the figure rests at a stop, in CSS pixels; y is the scroll position (strip cards ride with the strip)
+  const poseAt = (s, w, h, y) => {
+    const small = w <= 820;
+    if (s.layout === 'about' || s.layout === 'contact') {
+      return { cx: w / 2, cy: h / 2, r: Math.max(w, h) * 0.5, alpha: s.layout === 'about' ? 0.2 : small ? 0.3 : 0.55, spread: 0.25 };
+    }
+    let p;
+    if (small) p = { cx: w / 2, cy: h * 0.255, r: Math.min(w * 0.44, h * 0.185) };
+    else if (s.layout === 'left') p = { cx: w * 0.265, cy: h * 0.5, r: Math.min(h * 0.37, w * 0.235) };
+    else if (s.layout === 'full') p = { cx: w * 0.62, cy: h * 0.48, r: Math.min(h * 0.46, w * 0.34) };
+    else if (s.layout === 'strip') p = { cx: w * 0.73, cy: h * 0.5, r: Math.min(h * 0.35, w * 0.22) };
+    else p = { cx: w * 0.735, cy: h * (s.layout === 'hero' ? 0.47 : 0.5), r: Math.min(h * 0.37, w * 0.235) };
+    if (s.layout === 'strip') p.cy += Math.max(0, strip.top - y) + Math.min(0, strip.top + strip.len - y);  // before and after the pin
+    return Object.assign(p, { alpha: 1, spread: 0 });
+  };
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const TAU = Math.PI * 2;
+
+  // the figure's pose for a scroll position, plus which stop is active
+  const choreograph = (y, w, h) => {
+    let j = 0;
+    while (j < stops.length - 2 && stops[j + 1].y <= y) j++;
+    const A = stops[j], B = stops[j + 1] || A;
+    const u = B === A ? 0 : clamp01((y - A.y) / (B.y - A.y));
+    const e = reduce ? (u < 0.5 ? 0 : 1) : smooth(0.2, 0.8, u);  // each stop holds still for a while
+    const act = e < 0.5 ? A : B;
+    const PA = poseAt(A, w, h, y), PB = poseAt(B, w, h, y);
+    const field = (s) => s.layout === 'about' || s.layout === 'contact';
+    let T;
+    if (reduce) {  // no travel: the figure swaps in place behind a fade
+      T = Object.assign(e < 0.5 ? PA : PB, { roll: 0, burst: 0 });
+      if (!field(A) || !field(B)) T.alpha *= Math.min(1, Math.abs(u - 0.5) * 6);
+    } else if (A.layout === 'strip' && B.layout === 'strip') {
+      // the figure rides with its card, fades out as the card leaves, and the next one comes in with its card
+      const P = act === A ? PA : PB, fade = e < 0.5 ? 1 - smooth(0.12, 0.5, e) : smooth(0.5, 0.88, e);
+      T = Object.assign(P, { cx: P.cx + (act.k - A.k - e) * strip.cardW, alpha: fade, burst: (1 - fade) * 0.6, roll: TAU * (A.k + e) });
+    } else if (!field(A) && !field(B) && (w <= 820 || Math.abs(PB.cx - PA.cx) < w * 0.15)) {
+      // same place on both sides: roll out of the screen, the next figure rolls in from the other edge
+      const dir = j % 2 ? 1 : -1, far = w * 0.5 + 1.35 * Math.max(PA.r, PB.r);
+      const P = e < 0.5 ? PA : PB, dx = e < 0.5 ? -dir * far * (e * 2) ** 2 : dir * far * (2 - e * 2) ** 2;
+      T = Object.assign(P, { cx: P.cx + dx, roll: -dx / P.r, burst: 0.3 * Math.sin(Math.PI * e) });
+    } else {
+      // travel across, one full turn on the way
+      const bump = Math.sin(Math.PI * e), dx = PB.cx - PA.cx;
+      T = {};
+      for (const k in PA) T[k] = PA[k] + (PB[k] - PA[k]) * e;
+      T.roll = field(A) || field(B) || Math.abs(dx) < w * 0.15 ? 0 : -Math.sign(dx) * TAU * e;
+      T.alpha *= 1 - 0.7 * bump;  // thin and spread out while it crosses the text column
+      T.burst = field(A) && field(B) ? 0 : bump * 0.7;
+    }
+    return { T, act, e, A };
+  };
+
+  if (stripEl) {  // a link in a card that is off to the side scrolls the page to that card
+    stripEl.addEventListener('focusin', (ev) => {
+      const card = ev.target.closest('.card');
+      const s = card && stops.find((x) => x.el === card);
+      if (pinned && s && Math.abs(scrollY - s.y) > 4) scrollTo({ top: s.y, behavior: 'instant' });
+    });
+  }
+
+  const view = { cx: 0, cy: 0, r: 1, alpha: 0, spread: 0, roll: 0, burst: 0 };
   const pointer = { x: 9, y: 9, tx: 9, ty: 9, nx: 0, ny: 0, tnx: 0, tny: 0, px: -9999, py: -9999, sx: -9999, sy: -9999 };
   if (finePointer) {
     addEventListener('pointermove', (e) => {
@@ -397,9 +485,10 @@
     canvas.width = Math.round(innerWidth * dpr);
     canvas.height = Math.round(innerHeight * dpr);
     if (stage) gl.viewport(0, 0, canvas.width, canvas.height);
-    layout();
+    measure();
   };
   addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(() => measure()).observe($('main'));
 
   // ---------------------------------------------------------------- theme
   $('#theme').addEventListener('click', () => {
@@ -410,48 +499,75 @@
     if (stage) stage.recolour();
     if (stage && stage.ambient) stage.ambient.recolour();
   });
-
   // ---------------------------------------------------------------- frame loop
-  const track = $('#marquee'), topbar = $('#topbar');
-  let lastY = scrollY, drift = 0, last = performance.now(), started = false;
+  const track = $('#marquee'), track2 = $('#marquee2'), topbar = $('#topbar'), ring = $('#roll');
+  const heroLines = [...document.querySelectorAll('.hero .line')], kin = [...document.querySelectorAll('.contact .kin')];
+  const put = (el, prop, v) => { if (el['_' + prop] !== v) { el['_' + prop] = v; el.style[prop] = v; } };  // write only on change
+  let lastY = scrollY, drift = 0, vel = 0, dirn = 1, spin = 0, last = performance.now(), started = false, fa = -1;
   const frame = (now) => {
     requestAnimationFrame(frame);
     if (document.hidden) return;
     const dt = Math.min(64, now - last);
     last = now;
-    const mid = innerHeight / 2;
+    const y = scrollY, w = innerWidth, h = innerHeight, small = w <= 820;
+    if (titles.length) moveLetters();  // it reads layout, so it goes before the writes below
 
-    let s = scene;
-    for (const el of sections) { const r = el.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) s = el.dataset.scene; }
-    if (s !== scene) { scene = s; document.body.dataset.scene = s; layout(); }
-    let p = null;
-    if (scene === 'work') {
-      for (const el of panels) { const r = el.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) p = el; }
-      if (p !== activePanel) {
-        if (activePanel) activePanel.classList.remove('is-active');
-        if (p) p.classList.add('is-active');
-        activePanel = p;
+    const { T, act, e, A } = choreograph(y, w, h);
+    if (act !== active) {
+      if (active && active.el) active.el.classList.remove('is-active');
+      if (act.el) act.el.classList.add('is-active');
+      active = act;
+      if (act.scene !== scene) { scene = act.scene; document.body.dataset.scene = scene; }
+    }
+    if (started) want(act.layout === 'hero' ? heroOrder[heroAt] : act.item || null, act.layout);
+
+    const dy = y - lastY;
+    lastY = y;
+    topbar.classList.toggle('scrolled', y > 24);
+    if (!reduce) {
+      vel += (dy / Math.max(dt, 1) - vel) * 0.12;  // px per ms, smoothed
+      if (Math.abs(dy) > 0.5) dirn = Math.sign(dy);
+      drift += dirn * (dt * 0.035 + Math.abs(dy) * 0.6);
+      const skew = 'skewX(' + Math.max(-10, Math.min(10, -vel * 3)).toFixed(1) + 'deg)';
+      const half = track.scrollWidth / 2, half2 = track2.scrollWidth / 2;
+      if (half) put(track, 'transform', 'translate3d(' + -(((drift % half) + half) % half).toFixed(1) + 'px,0,0) ' + skew);
+      if (half2) put(track2, 'transform', 'translate3d(' + ((((drift * 0.8) % half2) + half2) % half2 - half2).toFixed(1) + 'px,0,0) ' + skew);
+      spin += dt * 0.012 + dy * 0.18;
+      if (ring && y < h * 1.5) put(ring, 'transform', 'rotate(' + spin.toFixed(1) + 'deg)');
+
+      // big type moves with the scroll: the name parts as you leave the hero, the contact title closes in
+      if (y < h * 1.5) {
+        const k = Math.min(1.5, y / h);
+        heroLines.forEach((l, i) => put(l, 'transform', 'translate3d(' + ((i ? 0.1 : -0.16) * k * w).toFixed(1) + 'px,0,0)'));
+      }
+      const c = 1 - smooth(0, 0.85, (y + h - contactTop) / h);
+      kin.forEach((l, i) => put(l, 'transform', 'translate3d(' + ((i ? 1 : -1) * c * w * 0.22).toFixed(1) + 'px,0,0)'));
+
+      // panel text slides in from its outer edge and leaves the same way; on phones it only drifts a little
+      for (const s of stops) {
+        if (!s.el || s.layout === 'strip') continue;
+        const d = (y - s.y) / h;
+        if (Math.abs(d) > 1.4) continue;
+        const side = s.layout === 'left' && !small ? 1 : -1, a = Math.abs(d);
+        const copy = s.el.firstElementChild;
+        put(copy, 'transform', 'translate3d(' + (side * a * (small ? 28 : 110)).toFixed(1) + 'px,0,0)');
+        if (!small) { const o = (1 - 0.8 * smooth(0.12, 0.45, a)).toFixed(2); for (const ch of copy.children) put(ch, 'opacity', o); }  // the plate behind the text stays solid
+        const h3 = copy.querySelector('h3');
+        if (h3 && !small) put(h3, 'transform', 'translate3d(' + (side * a * 150).toFixed(1) + 'px,0,0)');
+      }
+      if (pinned) {
+        const s = clamp01((y - strip.top) / strip.len) * (cards.length - 1), i = Math.min(cards.length - 2, Math.floor(s));
+        put(stripTrack, 'transform', 'translate3d(' + (-(i + smooth(0.2, 0.8, s - i)) * strip.cardW).toFixed(1) + 'px,0,0)');
       }
     }
-    if (started) {
-      if (scene === 'hero') want(heroOrder[heroAt]);
-      else if (scene === 'work') { if (p) want(byId[p.id]); }
-      else want(null);
-    }
 
-    const dy = scrollY - lastY;
-    lastY = scrollY;
-    topbar.classList.toggle('scrolled', scrollY > 24);
-    if (!reduce) {
-      drift += dt * 0.035 + Math.abs(dy) * 0.5;
-      const half = track.scrollWidth / 2;
-      if (half) track.style.transform = 'translate3d(' + -(drift % half) + 'px,0,0)';
-    }
+    const a = Math.round(clamp01(T.alpha * 1.4) * (1 - Math.sin(Math.PI * e)) * 20) / 20;  // the caption fades out while its figure travels
+    if (a !== fa) { fa = a; figEl.style.setProperty('--fa', a); }
 
-    if (titles.length) moveLetters();
     if (!stage) return;
-    const k = 1 - Math.pow(0.001, dt / 900);
-    for (const key in view) view[key] += (target[key] - view[key]) * (reduce ? 1 : k);
+    const jump = Math.abs(T.cx - view.cx) > w * 0.6;  // a figure that left on one side comes back on the other: no visible flight
+    const k = 1 - Math.pow(0.001, dt / 260);
+    for (const key in view) view[key] += (T[key] - view[key]) * (reduce || jump ? 1 : k);
     const kp = 1 - Math.pow(0.001, dt / 350);
     pointer.x += (pointer.tx - pointer.x) * kp; pointer.y += (pointer.ty - pointer.y) * kp;
     pointer.nx += (pointer.tnx - pointer.nx) * kp; pointer.ny += (pointer.tny - pointer.ny) * kp;
@@ -462,6 +578,8 @@
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform1f(U.uTime, now / 1000);
+    gl.uniform1f(U.uRoll, 0);
+    gl.uniform1f(U.uBurst, 0);
     if (stage.ambient) {
       const half = Math.max(innerWidth, innerHeight) / 2;
       pointer.sx += (pointer.px - pointer.sx) * kp; pointer.sy += (pointer.py - pointer.sy) * kp;
@@ -487,14 +605,16 @@
     gl.uniform1f(U.uPR, 0.17);
     gl.uniform1f(U.uMotion, reduce ? 0 : 1);
     gl.uniform1f(U.uSpread, view.spread);
+    gl.uniform1f(U.uRoll, view.roll);
+    gl.uniform1f(U.uBurst, view.burst);
     gl.uniform1f(U.uAlpha, view.alpha);
     gl.uniform2f(U.uCenter, view.cx * dpr, view.cy * dpr);
     gl.uniform2f(U.uPointer, pointer.x, pointer.y);
     gl.uniform2f(U.uTilt, reduce ? 0 : pointer.nx * 0.07, reduce ? 0 : -pointer.ny * 0.07);
     const f = stage.fig;
-    if (f && f.z) {  // 3D figures turn slowly; the pointer turns them a little further
-      const age = reduce ? 0 : (now - stage.start) / 1000;
-      const yaw = f.turn === 'sway' ? 0.3 + 0.45 * Math.sin(age * 0.35) : -0.5 + age * 0.22;
+    if (f && f.z) {  // 3D figures turn slowly and with the scroll; the pointer turns them a little further
+      const age = reduce ? 0 : (now - stage.start) / 1000, sy = reduce ? 0 : (y - stage.y0) / h;
+      const yaw = f.turn === 'sway' ? 0.3 + 0.45 * Math.sin(age * 0.35 + sy * 1.6) : -0.5 + age * 0.12 + sy * 1.4;
       stage.rotT = reduce ? [yaw, f.pitch] : [yaw + pointer.nx * 0.6, f.pitch + pointer.ny * 0.25];
     } else stage.rotT = [0, 0];
     gl.uniform2f(U.uRotF, stage.rotF[0], stage.rotF[1]);
@@ -503,11 +623,12 @@
   };
 
   resize();
-  Object.assign(view, target, { alpha: 0 });
+  Object.assign(view, choreograph(scrollY, innerWidth, innerHeight).T, { alpha: 0 });
   if (stage) stage.show(scatter, 1);
   requestAnimationFrame(frame);
 
   await Promise.all([fonts, first.catch(() => null)]);
+  measure();
   document.body.classList.add('ready');
   started = true;
   cycle();
