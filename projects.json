@@ -1,0 +1,163 @@
+{
+  "updated": "2026-11-28",
+  "person": {
+    "name": "Matteo Melis",
+    "role": "Data science student at TU Eindhoven, data scientist at TS Housing.",
+    "intro": "Tools I use myself and a few research projects, each with what actually came out.",
+    "about": "I study data science at TU Eindhoven and work as a data scientist at TS Housing. I build tools I use myself, and research projects where I report what came out, also when the answer is no.",
+    "links": {
+      "github": "https://github.com/Matteo404404",
+      "linkedin": "https://www.linkedin.com/in/matteomelis404/"
+    }
+  },
+  "projects": [
+    {
+      "id": "marea",
+      "kind": "tool",
+      "title": "Marea",
+      "repo": "https://github.com/Matteo404404/marea",
+      "summary": "Desktop app for learning a language by assimilation: one short dialogue a day, heard and repeated aloud. Written in Rust.",
+      "stat": "270 lessons per language",
+      "figure": {
+        "id": "marea",
+        "caption": "The three courses of one language: 270 lessons, one a day, a revision every seventh."
+      },
+      "pinned": true,
+      "linkedin": true
+    },
+    {
+      "id": "diamond-eq",
+      "kind": "tool",
+      "title": "Diamond EQ",
+      "repo": "https://github.com/Matteo404404/diamond-eq",
+      "summary": "Equalizes headphones and IEMs to the PEQdB Diamond target, system-wide on PipeWire and on Android, from about 24,500 measured models.",
+      "stat": "24,500 headphone models",
+      "figure": {
+        "id": "diamond",
+        "caption": "The Diamond target curve from 20 Hz to 20 kHz."
+      },
+      "pinned": true,
+      "linkedin": true
+    },
+    {
+      "id": "eu-parl-observatory",
+      "kind": "tool",
+      "title": "EU Parliament Observatory",
+      "repo": "https://github.com/Matteo404404/eu-parl-observatory",
+      "live": "https://matteo404404.github.io/eu-parl-observatory/",
+      "summary": "Searchable archive of EU Parliament lobbying and MEP declaration data, covering 18,144 register organisations, 747 MEPs and 10,803 conflict declarations.",
+      "stat": "747 MEPs",
+      "figure": {
+        "id": "eu",
+        "caption": "The 747 MEPs in the archive, one dot each, seated by political group."
+      },
+      "pinned": true,
+      "linkedin": true
+    },
+    {
+      "id": "transparent-scrape",
+      "kind": "tool",
+      "title": "Transparent Scrape",
+      "repo": "https://github.com/Matteo404404/transparent-scrape",
+      "summary": "The Python toolkit and CLI that collects the observatory's data.",
+      "stat": "18,144 register organisations",
+      "figure": {
+        "id": "scrape",
+        "caption": "Sector tags on the lobby register it collects. Area follows the count; agriculture is the largest with 5,322."
+      }
+    },
+    {
+      "id": "ai-pertrophy",
+      "kind": "tool",
+      "title": "AI-pertrophy",
+      "repo": "https://github.com/Matteo404404/ai-pertrophy",
+      "summary": "PyQt6 training log with a fitness-fatigue forecast per exercise.",
+      "figure": {
+        "id": "pertrophy",
+        "caption": "Twelve weeks of training with one deload week, run through the app's fitness-fatigue model."
+      },
+      "pinned": true,
+      "linkedin": true
+    },
+    {
+      "id": "optiver-volatility-gnn",
+      "kind": "research",
+      "repo": "https://github.com/Matteo404404/optiver-volatility-gnn",
+      "question": "Does a graph model of stock correlations help predict realized volatility?",
+      "result": "RMSPE 0.279 for LightGBM, 0.294 for GraphSAGE, 0.269 for a blend of the two.",
+      "stat": "RMSPE 0.269",
+      "figure": {
+        "id": "optiver",
+        "caption": "Volatility contagion between the 20 most systemic stocks."
+      },
+      "pinned": true
+    },
+    {
+      "id": "reddit-polarization-lab",
+      "kind": "research",
+      "repo": "https://github.com/Matteo404404/reddit-polarization-lab",
+      "question": "How separated are the two political sides in Reddit interactions?",
+      "result": "Assortativity 0.76; 88% of interactions stay within one side.",
+      "stat": "88% within one side",
+      "figure": {
+        "id": "reddit",
+        "caption": "The 800 best-connected political accounts on Reddit, coloured by detected community."
+      },
+      "pinned": true
+    },
+    {
+      "id": "econlab-causal-macro-rl",
+      "kind": "research",
+      "repo": "https://github.com/Matteo404404/econlab-causal-macro-rl",
+      "question": "Can a learning central bank beat a Taylor rule in a simulated economy?",
+      "result": "SAC reaches a mean episode reward of -15.2 against -20.9 for the rule, from one training seed.",
+      "figure": {
+        "id": "econ",
+        "caption": "Policy rate in paired runs with a financial shock at period 30 and a policy switch at period 40."
+      }
+    },
+    {
+      "id": "smart-hvac-rl-lab",
+      "kind": "research",
+      "repo": "https://github.com/Matteo404404/smart-hvac-rl-lab",
+      "question": "Does RL heating control beat a PID controller?",
+      "result": "SAC matches PID on cold days and both beat a thermostat; the policy does not transfer to mild days.",
+      "figure": {
+        "id": "hvac",
+        "caption": "Room temperature over one simulated cold day under three controllers."
+      }
+    },
+    {
+      "id": "deep-rl-market-maker-lob",
+      "kind": "research",
+      "repo": "https://github.com/Matteo404404/deep-rl-market-maker-lob",
+      "question": "Does a DQN market maker beat Avellaneda-Stoikov quotes?",
+      "result": "Not over 50 seeded episodes: no policy is clearly better.",
+      "stat": "50 seeded episodes",
+      "figure": {
+        "id": "marketmaker",
+        "caption": "Profit of each of the 50 seeded episodes, per quoting policy."
+      }
+    }
+  ],
+  "coursework": [
+    {
+      "title": "Cropland mapping in South Sudan",
+      "context": "Capstone with Zero Hunger Lab",
+      "period": "Sep to Oct 2026",
+      "summary": "We estimated cropland area in Aweil and Bor South from 450 hand-labelled sample points and compared it with public land-cover maps: about 3.8% of Aweil is cropland, more than any of the public maps show."
+    },
+    {
+      "title": "Crime forecasting for fair police allocation",
+      "context": "Challenge-based learning",
+      "period": "Apr to Jun 2026",
+      "summary": "We forecast harm-weighted crime per neighbourhood in England and Wales with XGBoost on police.uk data, summed it to 41 police forces, and computed an alpha-fair allocation of officers, shown on a dashboard map."
+    },
+    {
+      "title": "Chest X-ray classification",
+      "context": "Advanced Data Challenge",
+      "period": "Feb to Apr 2026",
+      "summary": "A custom CNN for chest X-ray diagnosis, with contrast preprocessing, class-weighted loss, per-disease decision thresholds and temperature scaling, studying the trade-off between accuracy and clinical safety."
+    }
+  ]
+}

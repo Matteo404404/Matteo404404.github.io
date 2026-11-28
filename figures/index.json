@@ -1,0 +1,249 @@
+{
+ "n": 6000,
+ "figures": {
+  "reddit": {
+   "palette": [
+    "#3d7fe6",
+    "#f0892a",
+    "#2fa866",
+    "#e5484d",
+    "#8f6fd8",
+    "#a9745c",
+    "#e06bb0"
+   ],
+   "legend": []
+  },
+  "eu": {
+   "palette": [
+    "#ef4444",
+    "#f43f5e",
+    "#22c55e",
+    "#eab308",
+    "#3b82f6",
+    "#06b6d4",
+    "#6366f1",
+    "#64748b",
+    "#94a3b8"
+   ],
+   "legend": [
+    [
+     "#ef4444",
+     "The Left"
+    ],
+    [
+     "#f43f5e",
+     "S&D"
+    ],
+    [
+     "#22c55e",
+     "Greens/EFA"
+    ],
+    [
+     "#eab308",
+     "Renew"
+    ],
+    [
+     "#3b82f6",
+     "EPP"
+    ],
+    [
+     "#06b6d4",
+     "ECR"
+    ],
+    [
+     "#6366f1",
+     "PfE"
+    ],
+    [
+     "#64748b",
+     "ESN"
+    ],
+    [
+     "#94a3b8",
+     "NI"
+    ]
+   ]
+  },
+  "diamond": {
+   "palette": [],
+   "legend": [
+    [
+     "accent",
+     "Diamond target"
+    ]
+   ]
+  },
+  "marea": {
+   "palette": [],
+   "legend": [
+    [
+     "ink",
+     "Lesson"
+    ],
+    [
+     "accent",
+     "Revision lesson"
+    ]
+   ]
+  },
+  "pertrophy": {
+   "palette": [
+    "#3d7fe6",
+    "#e5484d"
+   ],
+   "legend": [
+    [
+     "#3d7fe6",
+     "Fitness"
+    ],
+    [
+     "#e5484d",
+     "Fatigue"
+    ],
+    [
+     "accent",
+     "Readiness"
+    ],
+    [
+     "muted",
+     "Session"
+    ]
+   ]
+  },
+  "scrape": {
+   "palette": [
+    "#2fa866",
+    "#3d7fe6",
+    "#f0892a",
+    "#8f6fd8",
+    "#e5484d",
+    "#e06bb0",
+    "#a9745c",
+    "#3bb5c4",
+    "#c9a227",
+    "#7d8597"
+   ],
+   "legend": [
+    [
+     "#2fa866",
+     "Agriculture"
+    ],
+    [
+     "#3d7fe6",
+     "Defence"
+    ],
+    [
+     "#f0892a",
+     "Finance"
+    ],
+    [
+     "#8f6fd8",
+     "Big tech"
+    ],
+    [
+     "#e5484d",
+     "Pharma"
+    ],
+    [
+     "#e06bb0",
+     "Fossil fuels"
+    ],
+    [
+     "#a9745c",
+     "Russia / energy"
+    ],
+    [
+     "#3bb5c4",
+     "Tobacco"
+    ],
+    [
+     "#c9a227",
+     "Israel / Palestine"
+    ],
+    [
+     "#7d8597",
+     "Gambling"
+    ]
+   ]
+  },
+  "optiver": {
+   "palette": [
+    "#e5484d",
+    "#f0892a"
+   ],
+   "legend": [
+    [
+     "#e5484d",
+     "Strong link"
+    ],
+    [
+     "#f0892a",
+     "Medium"
+    ],
+    [
+     "muted",
+     "Weak"
+    ]
+   ]
+  },
+  "econ": {
+   "palette": [],
+   "legend": [
+    [
+     "ink",
+     "Taylor rule"
+    ],
+    [
+     "accent",
+     "Learned policy (SAC)"
+    ]
+   ]
+  },
+  "hvac": {
+   "palette": [
+    "#f0892a",
+    "#3d7fe6",
+    "#2fa866"
+   ],
+   "legend": [
+    [
+     "#f0892a",
+     "Thermostat"
+    ],
+    [
+     "#3d7fe6",
+     "PID"
+    ],
+    [
+     "#2fa866",
+     "SAC"
+    ],
+    [
+     "muted",
+     "Comfort band"
+    ]
+   ]
+  },
+  "marketmaker": {
+   "palette": [
+    "#3d7fe6",
+    "#f0892a",
+    "#2fa866"
+   ],
+   "legend": [
+    [
+     "#3d7fe6",
+     "Avellaneda-Stoikov"
+    ],
+    [
+     "#f0892a",
+     "DQN"
+    ],
+    [
+     "#2fa866",
+     "DQN with volatility"
+    ]
+   ]
+  }
+ }
+}

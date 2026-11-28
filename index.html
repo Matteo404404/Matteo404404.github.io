@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matteo Melis</title>
+<meta name="description" content="Data science student at TU Eindhoven, data scientist at TS Housing. Tools and research projects, each with what came out.">
+<meta property="og:title" content="Matteo Melis">
+<meta property="og:description" content="Tools I use myself and a few research projects, each with what actually came out.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://matteo404404.github.io/">
+<meta property="og:image" content="https://matteo404404.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/BricolageGrotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+document.documentElement.classList.add('js')})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="hero">
+<div class="loader" id="loader" aria-hidden="true"><span>Matteo Melis</span><span id="pct">0</span></div>
+<div class="mask" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<a class="skip" href="#work">Skip to the work</a>
+
+<header class="top" id="topbar">
+  <a class="mark" href="#top">Matteo Melis</a>
+  <nav aria-label="Sections">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="top-end">
+    <a class="ext" href="https://github.com/Matteo404404">GitHub</a>
+    <a class="ext" href="https://www.linkedin.com/in/matteomelis404/">LinkedIn</a>
+    <button class="theme" id="theme" type="button" aria-label="Switch colour theme">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" data-scene="hero">
+    <h1><span class="line"><span>Matteo</span></span><span class="line"><span>Melis</span></span></h1>
+    <div class="hero-text rise">
+      <p class="role" id="role">Data science student at TU Eindhoven, data scientist at TS Housing.</p>
+      <p class="intro" id="intro">Tools I use myself and a few research projects, each with what actually came out.</p>
+      <div class="actions">
+        <a class="btn" href="#work">See the work <span aria-hidden="true">↓</span></a>
+        <a class="arrow" href="https://github.com/Matteo404404">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+
+  <section class="work" id="work" data-scene="work" aria-label="Work"></section>
+
+  <section class="about" id="about" data-scene="about">
+    <div>
+      <h2 class="label">About</h2>
+      <p class="lead" id="about-text"></p>
+    </div>
+    <div>
+      <h2 class="label">At TU/e</h2>
+      <ol class="courses" id="courses"></ol>
+    </div>
+  </section>
+
+  <section class="contact" id="contact" data-scene="contact">
+    <h2>Get in<br>touch</h2>
+    <p class="contact-links">
+      <a class="arrow" href="https://www.linkedin.com/in/matteomelis404/">LinkedIn <span aria-hidden="true">↗</span></a>
+      <a class="arrow" href="https://github.com/Matteo404404">GitHub <span aria-hidden="true">↗</span></a>
+    </p>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 Matteo Melis</span>
+  <span>Every figure is drawn from the project's own data</span>
+  <span id="updated"></span>
+  <a href="https://github.com/Matteo404404/Matteo404404.github.io">Source</a>
+</footer>
+
+<aside class="fig" id="fig" aria-label="Figure shown">
+  <div class="fig-head"><span id="fig-no"></span><a id="fig-name" href="#work"></a></div>
+  <p id="fig-cap"></p>
+  <ul id="fig-legend"></ul>
+  <div class="fig-nav">
+    <button type="button" id="fig-prev" aria-label="Previous figure">←</button>
+    <button type="button" id="fig-next" aria-label="Next figure">→</button>
+  </div>
+</aside>
+
+<noscript><p class="noscript">This page lists its projects with JavaScript. They are also on <a href="https://github.com/Matteo404404">GitHub</a>.</p></noscript>
+<script src="main.js" defer></script>
+</body>
+</html>

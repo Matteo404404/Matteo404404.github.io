@@ -1,0 +1,4 @@
+.playwright-cli/
+.impeccable/
+__pycache__/
+graphify-out/
