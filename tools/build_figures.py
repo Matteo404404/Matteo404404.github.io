@@ -28,7 +28,7 @@ import numpy as np
 N = 6000
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT.parent  # the folder that holds the project repositories
-UNI = SRC.parent / "university"  # course projects; read only, their repositories are shared
+UNI = SRC.parent.parent / "university"  # course projects; read only, their repositories are shared
 OUT = ROOT / "figures"
 INK, MUTED, ACCENT = 0, 1, 2
 rng = np.random.default_rng(404)
@@ -481,7 +481,7 @@ def cropland():
 def crime():
     """Police forces of England and Wales by recorded crimes per officer (height); area follows officers."""
     import pandas as pd
-    base = UNI / "Y2/Q4/cbl/CBL020_group29/outputs"
+    base = UNI / "Y2/Q4/CBL/CBL020_group29/outputs"
     wf = pd.read_csv(base / "workforce_demand_capacity.csv")
     kind = pd.read_csv(base / "07_clustering/force_clusters.csv", usecols=["force_clean", "urban_rural"])
     wf = wf.merge(kind, left_on="crime_force", right_on="force_clean", how="left")
